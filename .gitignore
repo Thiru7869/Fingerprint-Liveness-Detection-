@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Regenerable pipeline artifacts (see PROJECT_STRUCTURE.md - outputs/ is fully regenerable)
+data/processed/
+outputs/
+
+# OS
+.DS_Store
+Thumbs.db
