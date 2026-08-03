@@ -278,7 +278,7 @@ async function captureLocal() {
       const formData = new FormData();
       formData.append("label", selectedLabel);
       formData.append("file", blob, "capture.jpg");
-      const response = await fetch(`${API_BASE}/local`, { method: "POST", body: formData });
+      const response = await apiFetch(`${API_BASE}/local`, { method: "POST", body: formData });
       if (!response.ok) {
         throw new Error(await parseErrorDetail(response));
       }
@@ -314,7 +314,7 @@ async function startPhoneSession() {
   resetPhoneHandoff();
   showLoading();
   try {
-    const response = await fetch(`${API_BASE}/sessions`, {
+    const response = await apiFetch(`${API_BASE}/sessions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label: selectedLabel }),
@@ -352,7 +352,7 @@ function stopStatusPolling() {
 async function pollSessionStatus() {
   if (!currentSessionId) return;
   try {
-    const response = await fetch(`${API_BASE}/sessions/${encodeURIComponent(currentSessionId)}/status`);
+    const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(currentSessionId)}/status`);
     if (response.status === 404) {
       stopStatusPolling();
       els.sessionStatus.textContent = "This code has expired. A new one will be generated.";
@@ -395,7 +395,7 @@ function setProgressBar(countEl, fillEl, count, target) {
 
 async function refreshProgress() {
   try {
-    const response = await fetch(`${API_BASE}/progress`);
+    const response = await apiFetch(`${API_BASE}/progress`);
     if (!response.ok) return;
     const body = await response.json();
     setProgressBar(els.progressLiveCount, els.progressLiveFill, body.live, body.live_target);

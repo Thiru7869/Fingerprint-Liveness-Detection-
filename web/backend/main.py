@@ -33,6 +33,7 @@ from pydantic import BaseModel
 # could not serve even a static page until that finished. See
 # web/backend/inference_service.py's module docstring.
 from web.backend import analytics, capture
+from web.backend import config as deployment_config
 from web.backend.auth import router as auth_router
 from web.backend.inference_service import InferenceService
 from web.backend.uploads import read_upload_as_image
@@ -54,10 +55,15 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Fingerprint Liveness Detection API", version="1.0.0", lifespan=lifespan)
+# An explicit allow-list rather than "*": the session cookie makes these
+# credentialed requests, and browsers reject a wildcard origin when
+# credentials are allowed. deployment_config falls back to local-dev
+# origins so same-origin hosting keeps working with nothing configured.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
+    allow_origins=deployment_config.cors_allow_origins(),
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -76,6 +82,7 @@ class HealthResponse(BaseModel):
     model_ready: bool
     model_state: str
     detail: str
+    deployment: dict = {}
 
 
 class SampleInfo(BaseModel):
@@ -150,6 +157,7 @@ def health() -> HealthResponse:
         model_ready=service.is_ready,
         model_state=service.state,
         detail=service.status_message,
+        deployment=deployment_config.describe(),
     )
 
 

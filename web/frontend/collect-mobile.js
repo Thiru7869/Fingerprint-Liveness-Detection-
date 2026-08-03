@@ -144,7 +144,7 @@ function uploadCapture() {
     try {
       const formData = new FormData();
       formData.append("file", blob, "capture.jpg");
-      const response = await fetch(`/api/collect/sessions/${encodeURIComponent(sessionId)}/upload`, {
+      const response = await apiFetch(`/api/collect/sessions/${encodeURIComponent(sessionId)}/upload`, {
         method: "POST",
         body: formData,
       });
@@ -174,7 +174,7 @@ async function init() {
   }
 
   try {
-    const response = await fetch(`/api/collect/sessions/${encodeURIComponent(sessionId)}/status`);
+    const response = await apiFetch(`/api/collect/sessions/${encodeURIComponent(sessionId)}/status`);
     if (!response.ok) {
       showSection(els.invalidSection);
       return;

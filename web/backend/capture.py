@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import base64
 import io
-import os
 import time
 from pathlib import Path
 from typing import Optional
@@ -106,7 +105,13 @@ def _resolve_public_base_url() -> Optional[str]:
     undocumented default" discipline src/inference.py applies to an unset
     calibration threshold, extended here to an unset public URL.
     """
-    return os.environ.get("PUBLIC_BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL")
+    from web.backend import config as deployment_config
+
+    # Single resolver shared with the CORS/deployment config, so the QR code
+    # and the allow-list can never disagree about what this API's public
+    # origin is. On a split deployment the phone must be sent to the *API*
+    # origin - that's where the upload endpoint lives, not the frontend.
+    return deployment_config.public_base_url()
 
 
 def _build_qr_data_uri(url: str) -> str:

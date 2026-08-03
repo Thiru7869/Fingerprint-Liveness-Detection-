@@ -145,7 +145,7 @@ async function parseErrorDetail(response) {
 
 async function checkHealth() {
   try {
-    const response = await fetch(`${API_BASE}/health`);
+    const response = await apiFetch(`${API_BASE}/health`);
     const data = await response.json();
     setModelStatusBadge(data.model_ready);
     if (!data.model_ready) {
@@ -346,7 +346,7 @@ async function loadSamples() {
   samplesLoaded = true;
   els.samplesSkeleton.classList.remove("hidden");
   try {
-    const response = await fetch(`${API_BASE}/samples`);
+    const response = await apiFetch(`${API_BASE}/samples`);
     const samples = await response.json();
     renderSamples(samples);
   } catch (_err) {
@@ -390,7 +390,7 @@ function renderSamples(samples) {
 async function predictSample(sampleId) {
   showLoading();
   try {
-    const response = await fetch(`${API_BASE}/samples/${encodeURIComponent(sampleId)}/predict`, {
+    const response = await apiFetch(`${API_BASE}/samples/${encodeURIComponent(sampleId)}/predict`, {
       method: "POST",
     });
     if (!response.ok) {
@@ -409,7 +409,7 @@ async function predictSample(sampleId) {
 async function submitPrediction(formData) {
   showLoading();
   try {
-    const response = await fetch(`${API_BASE}/predict`, { method: "POST", body: formData });
+    const response = await apiFetch(`${API_BASE}/predict`, { method: "POST", body: formData });
     if (!response.ok) {
       throw new Error(await parseErrorDetail(response));
     }

@@ -28,6 +28,7 @@ const LOGOMARK_SVG =
 const NAV_ITEMS = [
   { label: "Home", href: "/index.html" },
   { label: "Collect", href: "/collect.html" },
+  { label: "Dashboard", href: "/dashboard.html" },
   { label: "About", href: "/about.html" },
 ];
 
@@ -126,6 +127,13 @@ function renderNavbar() {
   links.appendChild(githubLink);
   links.appendChild(buildThemeToggle());
 
+  // Filled asynchronously by auth.js once /api/auth/status resolves, so the
+  // navbar renders immediately instead of waiting on a network round-trip.
+  const authSlot = document.createElement("span");
+  authSlot.id = "auth-slot";
+  authSlot.className = "auth-slot";
+  links.appendChild(authSlot);
+
   inner.append(brand, links);
   nav.appendChild(inner);
   root.appendChild(nav);
@@ -215,6 +223,31 @@ function initBackToTop() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 }
+
+/**
+ * Toast helper available on every page.
+ *
+ * auth.js and others call window.padToast() without knowing whether the
+ * current page has its own toast container, so this creates one on demand
+ * rather than requiring every page to declare the markup.
+ */
+function padToast(message) {
+  let container = document.getElementById("toast-container");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "toast-container";
+    container.className = "toast-container";
+    container.setAttribute("aria-live", "polite");
+    document.body.appendChild(container);
+  }
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+window.padToast = padToast;
 
 document.addEventListener("DOMContentLoaded", () => {
   renderNavbar();
