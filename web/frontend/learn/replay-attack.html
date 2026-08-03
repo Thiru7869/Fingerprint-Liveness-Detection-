@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Replay Attack Detection &mdash; Fingerprint PAD</title>
+  <meta name="description" content="How screen-replay presentation attacks work, the moiré and backlight artefacts that expose them, and why they are often harder to detect than printed attacks." />
+  <link rel="canonical" href="/learn/replay-attack.html" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fingerprint PAD" />
+  <meta property="og:title" content="Replay Attack Detection &mdash; Fingerprint PAD" />
+  <meta property="og:description" content="How screen-replay presentation attacks work, the moiré and backlight artefacts that expose them, and why they are often harder to detect than printed attacks." />
+  <meta property="og:url" content="/learn/replay-attack.html" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Replay Attack Detection &mdash; Fingerprint PAD" />
+  <meta name="twitter:description" content="How screen-replay presentation attacks work, the moiré and backlight artefacts that expose them, and why they are often harder to detect than printed attacks." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Replay Attack Detection",
+      "description": "How screen-replay presentation attacks work, the moir\u00e9 and backlight artefacts that expose them, and why they are often harder to detect than printed attacks.",
+      "articleSection": "Knowledge Center",
+      "url": "/learn/replay-attack.html",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Fingerprint PAD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Would a higher-resolution screen defeat detection?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It reduces visible pixel structure, but emissive lighting and glare cues persist. No single cue carries the decision."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does an anti-glare display help the attacker?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It suppresses one cue while leaving the others. Detection degrades gracefully rather than failing outright."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="learn-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+      <p class="learn-eyebrow">Knowledge Center</p>
+      <h1 class="hero-title">Replay Attack Detection</h1>
+      <p class="hero-subtitle">Catching a fingerprint displayed on a screen and re-captured.</p>
+    </div>
+  </header>
+
+  <main class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <a href="/learn/index.html">Knowledge Center</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Replay Attack Detection</span>
+    </nav>
+
+<section class="learn-section"><h2>The attack</h2><p>Instead of printing, the attacker displays the fingerprint image on a phone, tablet or monitor and photographs the screen. It requires no consumables, can be adjusted instantly for brightness and scale, and every attacker already owns the hardware.</p></section>
+<section class="learn-section"><h2>Attack chain</h2><div class="diagram-wrap">
+<svg class="diagram" viewBox="0 0 720 110" role="img" aria-label="An attacker displays a fingerprint image on a screen and re-photographs the screen, which PAD detects via moire and backlight cues.">
+  <title>Screen-replay attack chain</title>
+  <g class="diagram-node"><rect x="8" y="28" width="150" height="54" rx="10"/><text x="83" y="60">Obtain image</text></g>
+  <g class="diagram-node"><rect x="190" y="28" width="150" height="54" rx="10"/><text x="265" y="60">Show on screen</text></g>
+  <g class="diagram-node diagram-node--danger"><rect x="372" y="28" width="150" height="54" rx="10"/><text x="447" y="60">Re-photograph</text></g>
+  <g class="diagram-node diagram-node--accent"><rect x="554" y="28" width="158" height="54" rx="10"/><text x="633" y="55">PAD detects</text><text x="633" y="70" class="diagram-sub">moire, glare, pixels</text></g>
+  <path class="diagram-arrow" d="M158 55 H190"/><path class="diagram-arrow" d="M340 55 H372"/><path class="diagram-arrow" d="M522 55 H554"/>
+</svg>
+</div></section>
+<section class="learn-section"><h2>What gives it away</h2><div class="learn-card-grid"><div class="learn-card"><h3>Moir&eacute; interference</h3><p>The camera's sensor grid beating against the display's pixel grid produces characteristic banding that exists in no natural image.</p></div><div class="learn-card"><h3>Pixel structure</h3><p>At close range the RGB subpixel layout becomes visible as regular high-frequency texture.</p></div><div class="learn-card"><h3>Emissive lighting</h3><p>A screen produces its own light. Its illumination profile and colour temperature differ from a surface lit externally.</p></div><div class="learn-card"><h3>Specular glare</h3><p>Glass reflects the surrounding environment, often revealing the room - or the attacker.</p></div><div class="learn-card"><h3>Bezels & refresh banding</h3><p>Device edges and rolling-shutter interaction with the refresh rate frequently intrude.</p></div></div></section>
+<section class="learn-section"><h2>Why replay is often harder than print</h2><p>A screen reproduces colour and contrast far more faithfully than ink, so the gross appearance is closer to a genuine capture. Moir&eacute; - the strongest single cue - is also <em>fragile</em>: it depends on the angle, distance and resolution relationship between camera and display, so an attacker who adjusts position can weaken or eliminate it. A model that leans too heavily on moir&eacute; generalises poorly.</p></section>
+<section class="learn-section"><h2>Reproducing it for testing</h2><ol class="step-list"><li><span class="step-index" aria-hidden="true">1</span><div><h3>Display the source</h3><p>Show a live capture full-screen on a phone, tablet or monitor.</p></div></li><li><span class="step-index" aria-hidden="true">2</span><div><h3>Vary brightness</h3><p>Different backlight levels change the artefact profile considerably.</p></div></li><li><span class="step-index" aria-hidden="true">3</span><div><h3>Vary angle and distance</h3><p>This is what modulates moir&eacute; strength - capture the full range, not just the worst case.</p></div></li><li><span class="step-index" aria-hidden="true">4</span><div><h3>Include some glare</h3><p>Reflections are a genuine cue, not a flaw in your sample.</p></div></li><li><span class="step-index" aria-hidden="true">5</span><div><h3>Name correctly</h3><p>Prefix files <code>spoof_screen_</code> so attack sub-types stay stratified across splits.</p></div></li></ol></section>
+<section class="learn-section"><h2>Why both attack types must be in every split</h2><p>A single aggregate APCER can hide a model that catches every printed attack and misses every screen replay. This project stratifies the train/validation/test split by attack sub-type as well as by class, so no split can accidentally end up all-print or all-screen, and reports APCER broken down per attack type alongside the aggregate.</p></section>
+<section class="learn-section"><h2>Frequently asked questions</h2><div class="faq-list"><details class="faq-item"><summary>Would a higher-resolution screen defeat detection?</summary><p>It reduces visible pixel structure, but emissive lighting and glare cues persist. No single cue carries the decision.</p></details><details class="faq-item"><summary>Does an anti-glare display help the attacker?</summary><p>It suppresses one cue while leaving the others. Detection degrades gracefully rather than failing outright.</p></details></div></section>
+<section class="learn-section"><h2>References & further reading</h2><ul class="ref-list"><li><a href="https://www.iso.org/standard/79520.html" target="_blank" rel="noopener noreferrer">ISO/IEC 30107-3 &mdash; PAD testing and reporting &#8599;</a></li><li><a href="https://link.springer.com/book/10.1007/978-3-319-92627-8" target="_blank" rel="noopener noreferrer">Marcel et al., <em>Handbook of Biometric Anti-Spoofing</em> &#8599;</a></li></ul></section>
+
+<section class="learn-section"><h2>Continue reading</h2><div class="related-grid"><a class="related-card" href="/learn/presentation-attack-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9.3-4-1-7-4.9-7-9.3V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Presentation Attack Detection (PAD)</strong><span class="related-tagline">The security gate that runs before biometric matching.</span></span></a><a class="related-card" href="/learn/fingerprint-liveness.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3.9 0-7 3.1-7 7"/><path d="M12 9c-1.7 0-3 1.3-3 3"/><path d="M19 12c0-3.9-3.1-7-7-7"/><path d="M12 13v6"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>Fingerprint Liveness Detection</strong><span class="related-tagline">Telling a living fingertip from a convincing copy of one.</span></span></a><a class="related-card" href="/learn/live-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><span><strong>Live Detection</strong><span class="related-tagline">Confirming a real, present fingertip - with a calibrated decision, not a guess.</span></span></a><a class="related-card" href="/learn/print-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg></span><span><strong>Print Attack Detection</strong><span class="related-tagline">Catching a fingerprint printed on paper and re-photographed.</span></span></a><a class="related-card" href="/learn/security.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><strong>Security Benefits</strong><span class="related-tagline">What a liveness gate actually buys you - and what it doesn't.</span></span></a><a class="related-card" href="/learn/enterprise.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 16h6"/></svg></span><span><strong>Enterprise Applications</strong><span class="related-tagline">Where a liveness gate earns its place in production.</span></span></a><a class="related-card" href="/learn/dataset-research.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><strong>Dataset & Research</strong><span class="related-tagline">How the data was collected, split, and verified - and why that matters more than the model.</span></span></a><a class="related-card" href="/learn/analytics.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><strong>Analytics</strong><span class="related-tagline">Measuring what the model does in the field, without storing what it sees.</span></span></a></div></section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/reveal.js"></script>
+</body>
+</html>

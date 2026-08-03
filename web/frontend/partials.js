@@ -28,6 +28,7 @@ const LOGOMARK_SVG =
 const NAV_ITEMS = [
   { label: "Home", href: "/index.html" },
   { label: "Collect", href: "/collect.html" },
+  { label: "Learn", href: "/learn/index.html" },
   { label: "Dashboard", href: "/dashboard.html" },
   { label: "About", href: "/about.html" },
 ];
@@ -159,6 +160,7 @@ function renderFooter() {
           <p class="site-footer-heading">Navigate</p>
           <a href="/index.html">Home</a>
           <a href="/collect.html">Collect Dataset</a>
+          <a href="/learn/index.html">Knowledge Center</a>
           <a href="/about.html">About</a>
         </div>
         <div class="site-footer-col">

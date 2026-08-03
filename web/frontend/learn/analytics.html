@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Analytics &mdash; Fingerprint PAD</title>
+  <meta name="description" content="What the analytics layer records, how detection trends and confidence bands are derived, and the privacy boundaries that shape the schema." />
+  <link rel="canonical" href="/learn/analytics.html" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fingerprint PAD" />
+  <meta property="og:title" content="Analytics &mdash; Fingerprint PAD" />
+  <meta property="og:description" content="What the analytics layer records, how detection trends and confidence bands are derived, and the privacy boundaries that shape the schema." />
+  <meta property="og:url" content="/learn/analytics.html" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Analytics &mdash; Fingerprint PAD" />
+  <meta name="twitter:description" content="What the analytics layer records, how detection trends and confidence bands are derived, and the privacy boundaries that shape the schema." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Analytics",
+      "description": "What the analytics layer records, how detection trends and confidence bands are derived, and the privacy boundaries that shape the schema.",
+      "articleSection": "Knowledge Center",
+      "url": "/learn/analytics.html",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Fingerprint PAD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is anything recorded when signed out?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Detection metadata is recorded anonymously - no user id. With no database configured, nothing is persisted at all."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I export the data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, the dashboard exports the trend series as CSV."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why are aggregates pre-computed?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Daily rollups keep the dashboard responsive without scanning the full detection history on every load."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="learn-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+      <p class="learn-eyebrow">Knowledge Center</p>
+      <h1 class="hero-title">Analytics</h1>
+      <p class="hero-subtitle">Measuring what the model does in the field, without storing what it sees.</p>
+    </div>
+  </header>
+
+  <main class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <a href="/learn/index.html">Knowledge Center</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Analytics</span>
+    </nav>
+
+<section class="learn-section"><h2>Why measure at all</h2><p>A model's test-set metrics describe the day it was evaluated. Production behaviour drifts: new devices, new lighting, new attack techniques. Analytics is how you notice a spoof rate climbing or a confidence distribution flattening <em>before</em> it becomes an incident.</p></section>
+<section class="learn-section"><h2>What is recorded per detection</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th>Field</th><th>Purpose</th></tr></thead><tbody><tr><td><code>prediction</code></td><td>The verdict, for rate tracking</td></tr><tr><td><code>score</code> / <code>confidence</code></td><td>Distribution monitoring and drift detection</td></tr><tr><td><code>threshold</code></td><td>Which operating point produced this decision</td></tr><tr><td><code>latency_ms</code></td><td>Performance regression tracking</td></tr><tr><td><code>source</code></td><td>Upload, webcam, sample or phone</td></tr><tr><td><code>model_backbone</code> / <code>model_version</code></td><td>Attribution - which model made this call</td></tr><tr><td><code>created_at</code></td><td>Time bucketing for trends</td></tr></tbody></table></div><p class="hint hint--spaced">Note what is absent: the image. There is no field for it, by design.</p></section>
+<section class="learn-section"><h2>The privacy boundary</h2><p>The detection schema has no field capable of holding image data, and a test asserts that - so the guarantee is structural rather than a convention someone could quietly break later. Analytics answers <em>&ldquo;how is the model behaving?&rdquo;</em>, never <em>&ldquo;what did this person's finger look like?&rdquo;</em></p></section>
+<section class="learn-section"><h2>What the dashboard shows</h2><div class="learn-card-grid"><div class="learn-card"><h3>Detection trend</h3><p>Daily volume with the rejected (SPOOF) line overlaid, so a rising attack rate is visible at a glance.</p></div><div class="learn-card"><h3>Verdict split</h3><p>Accepted versus rejected across the selected window.</p></div><div class="learn-card"><h3>Confidence bands</h3><p>How decisive the model has been - a flattening distribution signals drift.</p></div><div class="learn-card"><h3>Latency</h3><p>Mean inference time, to catch performance regressions.</p></div><div class="learn-card"><h3>Recent activity</h3><p>The newest verdicts with score, confidence and latency.</p></div></div></section>
+<section class="learn-section"><h2>Demo data is labelled as demo data</h2><p>Without a database configured, every analytics endpoint returns clearly-flagged illustrative data and the dashboard shows a persistent banner saying so. This is deliberate. The same discipline applied when placeholder-trained metrics were explicitly marked meaningless: a dashboard that presents invented traffic as measured traffic is worse than one showing nothing at all.</p><p>The attack-type breakdown stays flagged as illustrative <em>even with a live database</em>, because the model outputs LIVE/SPOOF - not which spoof. Deriving a print-versus-screen split from that would be fabrication; it needs a labelled feedback loop first.</p></section>
+<section class="learn-section"><h2>Frequently asked questions</h2><div class="faq-list"><details class="faq-item"><summary>Is anything recorded when signed out?</summary><p>Detection metadata is recorded anonymously - no user id. With no database configured, nothing is persisted at all.</p></details><details class="faq-item"><summary>Can I export the data?</summary><p>Yes, the dashboard exports the trend series as CSV.</p></details><details class="faq-item"><summary>Why are aggregates pre-computed?</summary><p>Daily rollups keep the dashboard responsive without scanning the full detection history on every load.</p></details></div></section>
+
+<section class="learn-section"><h2>Continue reading</h2><div class="related-grid"><a class="related-card" href="/learn/presentation-attack-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9.3-4-1-7-4.9-7-9.3V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Presentation Attack Detection (PAD)</strong><span class="related-tagline">The security gate that runs before biometric matching.</span></span></a><a class="related-card" href="/learn/fingerprint-liveness.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3.9 0-7 3.1-7 7"/><path d="M12 9c-1.7 0-3 1.3-3 3"/><path d="M19 12c0-3.9-3.1-7-7-7"/><path d="M12 13v6"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>Fingerprint Liveness Detection</strong><span class="related-tagline">Telling a living fingertip from a convincing copy of one.</span></span></a><a class="related-card" href="/learn/live-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><span><strong>Live Detection</strong><span class="related-tagline">Confirming a real, present fingertip - with a calibrated decision, not a guess.</span></span></a><a class="related-card" href="/learn/print-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg></span><span><strong>Print Attack Detection</strong><span class="related-tagline">Catching a fingerprint printed on paper and re-photographed.</span></span></a><a class="related-card" href="/learn/replay-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><strong>Replay Attack Detection</strong><span class="related-tagline">Catching a fingerprint displayed on a screen and re-captured.</span></span></a><a class="related-card" href="/learn/security.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><strong>Security Benefits</strong><span class="related-tagline">What a liveness gate actually buys you - and what it doesn't.</span></span></a><a class="related-card" href="/learn/enterprise.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 16h6"/></svg></span><span><strong>Enterprise Applications</strong><span class="related-tagline">Where a liveness gate earns its place in production.</span></span></a><a class="related-card" href="/learn/dataset-research.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><strong>Dataset & Research</strong><span class="related-tagline">How the data was collected, split, and verified - and why that matters more than the model.</span></span></a></div></section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/reveal.js"></script>
+</body>
+</html>

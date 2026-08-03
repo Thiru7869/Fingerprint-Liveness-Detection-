@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enterprise Applications &mdash; Fingerprint PAD</title>
+  <meta name="description" content="Deployment patterns, integration models, operational considerations and compliance context for presentation attack detection in production systems." />
+  <link rel="canonical" href="/learn/enterprise.html" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fingerprint PAD" />
+  <meta property="og:title" content="Enterprise Applications &mdash; Fingerprint PAD" />
+  <meta property="og:description" content="Deployment patterns, integration models, operational considerations and compliance context for presentation attack detection in production systems." />
+  <meta property="og:url" content="/learn/enterprise.html" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Enterprise Applications &mdash; Fingerprint PAD" />
+  <meta name="twitter:description" content="Deployment patterns, integration models, operational considerations and compliance context for presentation attack detection in production systems." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Enterprise Applications",
+      "description": "Deployment patterns, integration models, operational considerations and compliance context for presentation attack detection in production systems.",
+      "articleSection": "Knowledge Center",
+      "url": "/learn/enterprise.html",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Fingerprint PAD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What accuracy is needed for production?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It depends entirely on consequence. A building door and a payment authorisation warrant very different operating points - which is why the threshold is a configurable policy, not a constant."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How often should the model be retrained?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Whenever the input distribution shifts - new capture hardware, a new attack technique, or a new user population. Monitoring tells you; a calendar doesn't."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is this project production-ready?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It's a complete, working methodology demonstration built to production engineering standards. It is not a certified biometric component and shouldn't be deployed as one."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="learn-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 16h6"/></svg></span>
+      <p class="learn-eyebrow">Knowledge Center</p>
+      <h1 class="hero-title">Enterprise Applications</h1>
+      <p class="hero-subtitle">Where a liveness gate earns its place in production.</p>
+    </div>
+  </header>
+
+  <main class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <a href="/learn/index.html">Knowledge Center</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Enterprise Applications</span>
+    </nav>
+
+<section class="learn-section"><h2>Where PAD is deployed</h2><p>Anywhere a biometric decision carries real consequence and the capture device isn't physically supervised. The less control you have over the capture environment, the more a liveness gate matters.</p></section>
+<section class="learn-section"><h2>Representative use cases</h2><div class="learn-card-grid"><div class="learn-card"><h3>Remote onboarding (KYC)</h3><p>Account opening where the user is never physically present and the capture device is entirely theirs.</p></div><div class="learn-card"><h3>Workforce access</h3><p>High-security facility entry, where an unsupervised reader is an obvious target.</p></div><div class="learn-card"><h3>Payment authorisation</h3><p>Step-up verification on high-value or anomalous transactions.</p></div><div class="learn-card"><h3>Field service verification</h3><p>Confirming the right technician is physically at the site.</p></div><div class="learn-card"><h3>Attendance integrity</h3><p>Preventing buddy-punching with a photograph of a colleague's finger.</p></div><div class="learn-card"><h3>Regulated access</h3><p>Healthcare and government systems where audit trails are mandatory.</p></div></div></section>
+<section class="learn-section"><h2>Integration patterns</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th>Pattern</th><th>Where PAD runs</th><th>Trade-off</th></tr></thead><tbody><tr><td><strong>On-device</strong></td><td>Client hardware</td><td>Best latency and privacy; hardest to update; client is untrusted</td></tr><tr><td><strong>Server-side</strong></td><td>Backend service</td><td>Centrally updatable and auditable; images must be transmitted</td></tr><tr><td><strong>Hybrid</strong></td><td>Client pre-filter, server decides</td><td>Cheap rejection of obvious fakes; server retains authority</td></tr><tr><td><strong>Sensor-integrated</strong></td><td>Inside the reader</td><td>Extra physical signals; vendor lock-in</td></tr></tbody></table></div><p class="hint hint--spaced">This project implements the server-side pattern, with the same code path reused by the CLI.</p></section>
+<section class="learn-section"><h2>Operational considerations</h2><ol class="step-list"><li><span class="step-index" aria-hidden="true">1</span><div><h3>Set the policy first</h3><p>Decide the acceptable BPCER before measuring APCER. The threshold follows from a product decision, not the other way round.</p></div></li><li><span class="step-index" aria-hidden="true">2</span><div><h3>Monitor drift</h3><p>New devices, cameras and attack techniques shift the input distribution. A model that was accurate at launch will degrade.</p></div></li><li><span class="step-index" aria-hidden="true">3</span><div><h3>Keep a fallback</h3><p>Users legitimately fail liveness checks. A path that doesn't strand them is mandatory, not optional.</p></div></li><li><span class="step-index" aria-hidden="true">4</span><div><h3>Log decisions, not images</h3><p>Retain scores, thresholds and outcomes for audit; retaining biometric captures creates a breach target.</p></div></li><li><span class="step-index" aria-hidden="true">5</span><div><h3>Version the model</h3><p>Every decision should be attributable to a specific model version and threshold.</p></div></li><li><span class="step-index" aria-hidden="true">6</span><div><h3>Re-evaluate periodically</h3><p>Recalibrate against fresh data rather than trusting a launch-day threshold indefinitely.</p></div></li></ol></section>
+<section class="learn-section"><h2>Compliance context</h2><p>Biometric data is a special category under GDPR (Article 9) and is separately regulated by statutes such as Illinois' BIPA. The strongest compliance posture is architectural: <strong>not retaining biometric data at all</strong>. A system that stores only decision metadata has dramatically less regulatory surface than one warehousing captures - and nothing to lose in a breach.</p><p>ISO/IEC 30107-3 defines the standard testing and reporting methodology; procurement processes increasingly expect APCER/BPCER reported against it.</p></section>
+<section class="learn-section"><h2>Frequently asked questions</h2><div class="faq-list"><details class="faq-item"><summary>What accuracy is needed for production?</summary><p>It depends entirely on consequence. A building door and a payment authorisation warrant very different operating points - which is why the threshold is a configurable policy, not a constant.</p></details><details class="faq-item"><summary>How often should the model be retrained?</summary><p>Whenever the input distribution shifts - new capture hardware, a new attack technique, or a new user population. Monitoring tells you; a calendar doesn't.</p></details><details class="faq-item"><summary>Is this project production-ready?</summary><p>It's a complete, working methodology demonstration built to production engineering standards. It is not a certified biometric component and shouldn't be deployed as one.</p></details></div></section>
+<section class="learn-section"><h2>References & further reading</h2><ul class="ref-list"><li><a href="https://www.iso.org/standard/79520.html" target="_blank" rel="noopener noreferrer">ISO/IEC 30107-3 &mdash; PAD testing and reporting &#8599;</a></li><li><a href="https://gdpr-info.eu/art-9-gdpr/" target="_blank" rel="noopener noreferrer">GDPR Article 9 &mdash; Processing of special categories of personal data &#8599;</a></li><li><a href="https://pages.nist.gov/800-63-3/sp800-63b.html" target="_blank" rel="noopener noreferrer">NIST SP 800-63B &mdash; Digital Identity Guidelines &#8599;</a></li></ul></section>
+
+<section class="learn-section"><h2>Continue reading</h2><div class="related-grid"><a class="related-card" href="/learn/presentation-attack-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9.3-4-1-7-4.9-7-9.3V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Presentation Attack Detection (PAD)</strong><span class="related-tagline">The security gate that runs before biometric matching.</span></span></a><a class="related-card" href="/learn/fingerprint-liveness.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3.9 0-7 3.1-7 7"/><path d="M12 9c-1.7 0-3 1.3-3 3"/><path d="M19 12c0-3.9-3.1-7-7-7"/><path d="M12 13v6"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>Fingerprint Liveness Detection</strong><span class="related-tagline">Telling a living fingertip from a convincing copy of one.</span></span></a><a class="related-card" href="/learn/live-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><span><strong>Live Detection</strong><span class="related-tagline">Confirming a real, present fingertip - with a calibrated decision, not a guess.</span></span></a><a class="related-card" href="/learn/print-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg></span><span><strong>Print Attack Detection</strong><span class="related-tagline">Catching a fingerprint printed on paper and re-photographed.</span></span></a><a class="related-card" href="/learn/replay-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><strong>Replay Attack Detection</strong><span class="related-tagline">Catching a fingerprint displayed on a screen and re-captured.</span></span></a><a class="related-card" href="/learn/security.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><strong>Security Benefits</strong><span class="related-tagline">What a liveness gate actually buys you - and what it doesn't.</span></span></a><a class="related-card" href="/learn/dataset-research.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><strong>Dataset & Research</strong><span class="related-tagline">How the data was collected, split, and verified - and why that matters more than the model.</span></span></a><a class="related-card" href="/learn/analytics.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><strong>Analytics</strong><span class="related-tagline">Measuring what the model does in the field, without storing what it sees.</span></span></a></div></section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/reveal.js"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presentation Attack Detection (PAD) &mdash; Fingerprint PAD</title>
+  <meta name="description" content="What Presentation Attack Detection is, where it sits in a biometric pipeline, how APCER, BPCER and EER are defined, and why the operating threshold is calibrated rather than assumed." />
+  <link rel="canonical" href="/learn/presentation-attack-detection.html" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fingerprint PAD" />
+  <meta property="og:title" content="Presentation Attack Detection (PAD) &mdash; Fingerprint PAD" />
+  <meta property="og:description" content="What Presentation Attack Detection is, where it sits in a biometric pipeline, how APCER, BPCER and EER are defined, and why the operating threshold is calibrated rather than assumed." />
+  <meta property="og:url" content="/learn/presentation-attack-detection.html" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Presentation Attack Detection (PAD) &mdash; Fingerprint PAD" />
+  <meta name="twitter:description" content="What Presentation Attack Detection is, where it sits in a biometric pipeline, how APCER, BPCER and EER are defined, and why the operating threshold is calibrated rather than assumed." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Presentation Attack Detection (PAD)",
+      "description": "What Presentation Attack Detection is, where it sits in a biometric pipeline, how APCER, BPCER and EER are defined, and why the operating threshold is calibrated rather than assumed.",
+      "articleSection": "Knowledge Center",
+      "url": "/learn/presentation-attack-detection.html",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Fingerprint PAD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is PAD the same as liveness detection?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In practice the terms are used interchangeably. PAD is the more precise standards term (ISO/IEC 30107) because it covers artefacts that aren't strictly about 'liveness' at all."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can PAD be defeated?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. PAD raises cost, it doesn't provide certainty. A model trained on printed and screen attacks has no knowledge of a well-made 3D mould."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does PAD need a special sensor?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Hardware PAD (thermal, capacitive, pulse) exists and is strong, but software PAD like this project's works on a plain camera image."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="learn-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9.3-4-1-7-4.9-7-9.3V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <p class="learn-eyebrow">Knowledge Center</p>
+      <h1 class="hero-title">Presentation Attack Detection (PAD)</h1>
+      <p class="hero-subtitle">The security gate that runs before biometric matching.</p>
+    </div>
+  </header>
+
+  <main class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <a href="/learn/index.html">Knowledge Center</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Presentation Attack Detection (PAD)</span>
+    </nav>
+
+<section class="learn-section"><h2>What PAD actually is</h2><p>A <strong>presentation attack</strong> is any attempt to defeat a biometric system by presenting a fake artefact to the sensor - a printed photo, a screen replay, a moulded finger. <strong>Presentation Attack Detection</strong> is the countermeasure: a classifier that decides whether the thing in front of the sensor is a real, live human trait or an artefact.</p><p>Crucially, PAD is not identity verification. It answers <em>&ldquo;is this real?&rdquo;</em>, never <em>&ldquo;who is this?&rdquo;</em>. Those are separate stages, and PAD runs first.</p></section>
+<section class="learn-section"><h2>Where PAD sits</h2><div class="diagram-wrap">
+<svg class="diagram" viewBox="0 0 720 130" role="img" aria-label="Capture flows into preprocessing, then the PAD model, then a calibrated threshold, which either rejects the sample or passes it to fingerprint matching.">
+  <title>PAD sits before matching</title>
+  <g class="diagram-node"><rect x="8" y="38" width="118" height="54" rx="10"/><text x="67" y="70">Capture</text></g>
+  <g class="diagram-node"><rect x="152" y="38" width="118" height="54" rx="10"/><text x="211" y="70">Preprocess</text></g>
+  <g class="diagram-node diagram-node--accent"><rect x="296" y="38" width="118" height="54" rx="10"/><text x="355" y="65">PAD model</text><text x="355" y="80" class="diagram-sub">LIVE / SPOOF</text></g>
+  <g class="diagram-node diagram-node--danger"><rect x="440" y="4" width="118" height="48" rx="10"/><text x="499" y="33">Reject</text></g>
+  <g class="diagram-node diagram-node--live"><rect x="440" y="78" width="118" height="48" rx="10"/><text x="499" y="107">Matching</text></g>
+  <path class="diagram-arrow" d="M126 65 H152"/><path class="diagram-arrow" d="M270 65 H296"/>
+  <path class="diagram-arrow" d="M414 60 C430 60 424 28 440 28"/>
+  <path class="diagram-arrow" d="M414 70 C430 70 424 102 440 102"/>
+</svg>
+</div><p class="diagram-caption">Rejecting an artefact early means the matching stage only ever sees plausible real captures.</p></section>
+<section class="learn-section"><h2>Why matching alone is not enough</h2><p>A fingerprint matcher compares ridge patterns. It has no concept of liveness, so a sufficiently good <em>copy</em> of a fingerprint matches just as well as the finger it came from. Without a liveness gate, anyone holding a printed photo of someone's fingerprint can authenticate as them. The matcher isn't broken - it's answering a different question.</p></section>
+<section class="learn-section"><h2>The metrics that matter</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th>Metric</th><th>Definition</th><th>What it costs you</th></tr></thead><tbody><tr><td><strong>APCER</strong></td><td>Attack Presentation Classification Error Rate &mdash; the fraction of attacks wrongly accepted as real</td><td>Security. Every miss is an attacker who got in.</td></tr><tr><td><strong>BPCER</strong></td><td>Bona-fide Presentation Classification Error Rate &mdash; the fraction of genuine users wrongly rejected</td><td>Usability. Every miss is a real user told to try again.</td></tr><tr><td><strong>EER</strong></td><td>Equal Error Rate &mdash; the point where APCER and BPCER cross</td><td>A single summary number for comparing systems.</td></tr><tr><td><strong>AUC</strong></td><td>Area under the ROC curve</td><td>Threshold-independent separability.</td></tr></tbody></table></div><p class="hint hint--spaced">APCER and BPCER trade off against each other. You cannot minimise both at once.</p></section>
+<section class="learn-section"><h2>Why the threshold is fixed on BPCER, not APCER</h2><p>This is the design decision most often got backwards. APCER and BPCER move in opposite directions as you slide the threshold, so you must pin one and report the other.</p><p>This project pins <strong>BPCER &le; 3%</strong> - an explicit statement that at most 3% of genuine users will be asked to retry - and then reports the APCER that policy buys. Pinning APCER instead would mean choosing a security level and letting user friction float, which is far harder to reason about in product terms and impossible to promise a user.</p><p>The threshold is swept from 0.00 to 1.00 on a <em>held-out validation split</em>, never on the test split. Calibrating on test data leaks it and inflates every number you then report.</p></section>
+<section class="learn-section"><h2>Calibrating the operating point</h2><div class="diagram-wrap">
+<svg class="diagram" viewBox="0 0 720 150" role="img" aria-label="Score distributions for spoof and live samples overlap; the operating threshold is placed where BPCER is at most three percent.">
+  <title>Threshold calibration</title>
+  <path class="dist dist--spoof" d="M40 120 C110 120 110 40 175 40 C240 40 240 120 310 120 Z"/>
+  <path class="dist dist--live" d="M330 120 C400 120 400 45 465 45 C530 45 530 120 600 120 Z"/>
+  <line class="threshold-line" x1="392" y1="18" x2="392" y2="128"/>
+  <text x="392" y="12" class="diagram-sub" text-anchor="middle">threshold (BPCER &#8804; 3%)</text>
+  <text x="175" y="140" class="diagram-sub" text-anchor="middle">SPOOF scores</text>
+  <text x="465" y="140" class="diagram-sub" text-anchor="middle">LIVE scores</text>
+  <line class="diagram-axis" x1="30" y1="120" x2="690" y2="120"/>
+</svg>
+</div><p class="diagram-caption">Real score distributions overlap. The threshold decides how that overlap is split between the two error types.</p></section>
+<section class="learn-section"><h2>Common failure modes</h2><div class="learn-card-grid"><div class="learn-card"><h3>Defaulting to 0.5</h3><p>A softmax output of 0.5 is not a calibrated decision boundary. It's an artefact of the loss function, and using it means never having chosen an operating point at all.</p></div><div class="learn-card"><h3>Calibrating on test data</h3><p>Produces beautiful numbers that don't survive contact with real inputs.</p></div><div class="learn-card"><h3>Reporting a single aggregate APCER</h3><p>Hides that the model may be excellent at one attack type and blind to another.</p></div><div class="learn-card"><h3>Ignoring confidence intervals</h3><p>On a small test set, a point estimate of APCER carries far more uncertainty than one decimal place suggests.</p></div></div></section>
+<section class="learn-section"><h2>Frequently asked questions</h2><div class="faq-list"><details class="faq-item"><summary>Is PAD the same as liveness detection?</summary><p>In practice the terms are used interchangeably. PAD is the more precise standards term (ISO/IEC 30107) because it covers artefacts that aren't strictly about 'liveness' at all.</p></details><details class="faq-item"><summary>Can PAD be defeated?</summary><p>Yes. PAD raises cost, it doesn't provide certainty. A model trained on printed and screen attacks has no knowledge of a well-made 3D mould.</p></details><details class="faq-item"><summary>Does PAD need a special sensor?</summary><p>No. Hardware PAD (thermal, capacitive, pulse) exists and is strong, but software PAD like this project's works on a plain camera image.</p></details></div></section>
+<section class="learn-section"><h2>References & further reading</h2><ul class="ref-list"><li><a href="https://www.iso.org/standard/79520.html" target="_blank" rel="noopener noreferrer">ISO/IEC 30107-3 &mdash; Biometric presentation attack detection, Part 3: Testing and reporting &#8599;</a></li><li><a href="https://www.nist.gov/programs-projects/presentation-attack-detection" target="_blank" rel="noopener noreferrer">NIST &mdash; Presentation Attack Detection resources &#8599;</a></li><li><a href="https://livdet.org/" target="_blank" rel="noopener noreferrer">LivDet &mdash; Liveness Detection Competition series &#8599;</a></li></ul></section>
+
+<section class="learn-section"><h2>Continue reading</h2><div class="related-grid"><a class="related-card" href="/learn/fingerprint-liveness.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3.9 0-7 3.1-7 7"/><path d="M12 9c-1.7 0-3 1.3-3 3"/><path d="M19 12c0-3.9-3.1-7-7-7"/><path d="M12 13v6"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>Fingerprint Liveness Detection</strong><span class="related-tagline">Telling a living fingertip from a convincing copy of one.</span></span></a><a class="related-card" href="/learn/live-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><span><strong>Live Detection</strong><span class="related-tagline">Confirming a real, present fingertip - with a calibrated decision, not a guess.</span></span></a><a class="related-card" href="/learn/print-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg></span><span><strong>Print Attack Detection</strong><span class="related-tagline">Catching a fingerprint printed on paper and re-photographed.</span></span></a><a class="related-card" href="/learn/replay-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><strong>Replay Attack Detection</strong><span class="related-tagline">Catching a fingerprint displayed on a screen and re-captured.</span></span></a><a class="related-card" href="/learn/security.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><strong>Security Benefits</strong><span class="related-tagline">What a liveness gate actually buys you - and what it doesn't.</span></span></a><a class="related-card" href="/learn/enterprise.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 16h6"/></svg></span><span><strong>Enterprise Applications</strong><span class="related-tagline">Where a liveness gate earns its place in production.</span></span></a><a class="related-card" href="/learn/dataset-research.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><strong>Dataset & Research</strong><span class="related-tagline">How the data was collected, split, and verified - and why that matters more than the model.</span></span></a><a class="related-card" href="/learn/analytics.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><strong>Analytics</strong><span class="related-tagline">Measuring what the model does in the field, without storing what it sees.</span></span></a></div></section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/reveal.js"></script>
+</body>
+</html>

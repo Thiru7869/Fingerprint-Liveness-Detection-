@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Print Attack Detection &mdash; Fingerprint PAD</title>
+  <meta name="description" content="How printed-photo presentation attacks work, what visual artefacts give them away, how to reproduce them for testing, and their real-world limitations." />
+  <link rel="canonical" href="/learn/print-attack.html" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fingerprint PAD" />
+  <meta property="og:title" content="Print Attack Detection &mdash; Fingerprint PAD" />
+  <meta property="og:description" content="How printed-photo presentation attacks work, what visual artefacts give them away, how to reproduce them for testing, and their real-world limitations." />
+  <meta property="og:url" content="/learn/print-attack.html" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Print Attack Detection &mdash; Fingerprint PAD" />
+  <meta name="twitter:description" content="How printed-photo presentation attacks work, what visual artefacts give them away, how to reproduce them for testing, and their real-world limitations." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Print Attack Detection",
+      "description": "How printed-photo presentation attacks work, what visual artefacts give them away, how to reproduce them for testing, and their real-world limitations.",
+      "articleSection": "Knowledge Center",
+      "url": "/learn/print-attack.html",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Fingerprint PAD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does a better printer defeat this?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It narrows the gap. Halftone structure and flatness remain, but at high DPI on quality media the cues get subtler - which is why varied, realistic attack samples matter in training."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why keep glare in training images?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Glare is a real property of the attack. Removing it would train the model on an artificially clean version of a threat that doesn't occur in the wild."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="learn-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg></span>
+      <p class="learn-eyebrow">Knowledge Center</p>
+      <h1 class="hero-title">Print Attack Detection</h1>
+      <p class="hero-subtitle">Catching a fingerprint printed on paper and re-photographed.</p>
+    </div>
+  </header>
+
+  <main class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <a href="/learn/index.html">Knowledge Center</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Print Attack Detection</span>
+    </nav>
+
+<section class="learn-section"><h2>The attack</h2><p>The cheapest credible presentation attack. An attacker obtains a fingerprint image - from a photograph, a lifted latent print, or a leaked database - prints it, and holds the print in front of the sensor. No specialist equipment, no materials science, just a printer.</p></section>
+<section class="learn-section"><h2>Attack chain</h2><div class="diagram-wrap">
+<svg class="diagram" viewBox="0 0 720 110" role="img" aria-label="An attacker obtains a fingerprint image, prints it on paper, and re-photographs the print in front of the sensor.">
+  <title>Printed-photo attack chain</title>
+  <g class="diagram-node"><rect x="8" y="28" width="150" height="54" rx="10"/><text x="83" y="60">Obtain image</text></g>
+  <g class="diagram-node"><rect x="190" y="28" width="150" height="54" rx="10"/><text x="265" y="60">Print on paper</text></g>
+  <g class="diagram-node diagram-node--danger"><rect x="372" y="28" width="150" height="54" rx="10"/><text x="447" y="60">Re-photograph</text></g>
+  <g class="diagram-node diagram-node--accent"><rect x="554" y="28" width="158" height="54" rx="10"/><text x="633" y="55">PAD detects</text><text x="633" y="70" class="diagram-sub">dot pattern, flatness</text></g>
+  <path class="diagram-arrow" d="M158 55 H190"/><path class="diagram-arrow" d="M340 55 H372"/><path class="diagram-arrow" d="M522 55 H554"/>
+</svg>
+</div></section>
+<section class="learn-section"><h2>What gives it away</h2><div class="learn-card-grid"><div class="learn-card"><h3>Halftone dots</h3><p>Printers reproduce continuous tone as discrete dot patterns. At capture resolution these form a regular texture skin never has.</p></div><div class="learn-card"><h3>Absolute flatness</h3><p>Paper has no ridge depth. Lighting falls evenly across it instead of catching raised ridges.</p></div><div class="learn-card"><h3>Paper fibre & sheen</h3><p>Substrate texture and specular reflection differ sharply from skin's subsurface scattering.</p></div><div class="learn-card"><h3>Edges & context</h3><p>Paper borders, hand-held creases and shadows frequently intrude into the frame.</p></div><div class="learn-card"><h3>Colour gamut</h3><p>Printed ink cannot reproduce the exact spectral response of skin under the same illumination.</p></div></div></section>
+<section class="learn-section"><h2>Reproducing it for testing</h2><ol class="step-list"><li><span class="step-index" aria-hidden="true">1</span><div><h3>Select source images</h3><p>Take a handful of your own sharpest live captures.</p></div></li><li><span class="step-index" aria-hidden="true">2</span><div><h3>Print at high quality</h3><p>Plain A4 on a standard printer is representative of the realistic threat.</p></div></li><li><span class="step-index" aria-hidden="true">3</span><div><h3>Re-photograph</h3><p>Capture the print from several angles, distances and lighting conditions.</p></div></li><li><span class="step-index" aria-hidden="true">4</span><div><h3>Keep the artefacts</h3><p>Do not eliminate glare or paper edges - they're genuine attack cues the model must learn to use.</p></div></li><li><span class="step-index" aria-hidden="true">5</span><div><h3>Name correctly</h3><p>Files must be prefixed <code>spoof_print_</code> so the pipeline can stratify by attack sub-type.</p></div></li></ol></section>
+<section class="learn-section"><h2>Print attack vs screen replay</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th></th><th>Print attack</th><th>Screen replay</th></tr></thead><tbody><tr><td>Cost</td><td>Very low (a printer)</td><td>Very low (any phone)</td></tr><tr><td>Primary artefacts</td><td>Halftone dots, paper fibre</td><td>Moir&eacute;, pixel grid, backlight</td></tr><tr><td>Illumination</td><td>Reflective - lit externally</td><td>Emissive - lights itself</td></tr><tr><td>Ease of detection</td><td>Generally easier</td><td>Often harder</td></tr><tr><td>Colour fidelity</td><td>Limited by ink gamut</td><td>Often closer to the original</td></tr></tbody></table></div></section>
+<section class="learn-section"><h2>Where it still succeeds</h2><p>Print attacks defeat systems that verify ridge geometry alone. High-resolution printing on skin-toned or textured media narrows the artefact gap considerably, and a model trained only on low-quality prints may not generalise to good ones. Detection strength depends heavily on how representative the training attacks were.</p></section>
+<section class="learn-section"><h2>Frequently asked questions</h2><div class="faq-list"><details class="faq-item"><summary>Does a better printer defeat this?</summary><p>It narrows the gap. Halftone structure and flatness remain, but at high DPI on quality media the cues get subtler - which is why varied, realistic attack samples matter in training.</p></details><details class="faq-item"><summary>Why keep glare in training images?</summary><p>Glare is a real property of the attack. Removing it would train the model on an artificially clean version of a threat that doesn't occur in the wild.</p></details></div></section>
+<section class="learn-section"><h2>References & further reading</h2><ul class="ref-list"><li><a href="https://link.springer.com/book/10.1007/978-3-319-92627-8" target="_blank" rel="noopener noreferrer">Marcel et al., <em>Handbook of Biometric Anti-Spoofing</em> &#8599;</a></li><li><a href="https://livdet.org/" target="_blank" rel="noopener noreferrer">LivDet &mdash; fingerprint liveness competition datasets and results &#8599;</a></li></ul></section>
+
+<section class="learn-section"><h2>Continue reading</h2><div class="related-grid"><a class="related-card" href="/learn/presentation-attack-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9.3-4-1-7-4.9-7-9.3V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Presentation Attack Detection (PAD)</strong><span class="related-tagline">The security gate that runs before biometric matching.</span></span></a><a class="related-card" href="/learn/fingerprint-liveness.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3.9 0-7 3.1-7 7"/><path d="M12 9c-1.7 0-3 1.3-3 3"/><path d="M19 12c0-3.9-3.1-7-7-7"/><path d="M12 13v6"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>Fingerprint Liveness Detection</strong><span class="related-tagline">Telling a living fingertip from a convincing copy of one.</span></span></a><a class="related-card" href="/learn/live-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><span><strong>Live Detection</strong><span class="related-tagline">Confirming a real, present fingertip - with a calibrated decision, not a guess.</span></span></a><a class="related-card" href="/learn/replay-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><strong>Replay Attack Detection</strong><span class="related-tagline">Catching a fingerprint displayed on a screen and re-captured.</span></span></a><a class="related-card" href="/learn/security.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><strong>Security Benefits</strong><span class="related-tagline">What a liveness gate actually buys you - and what it doesn't.</span></span></a><a class="related-card" href="/learn/enterprise.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 16h6"/></svg></span><span><strong>Enterprise Applications</strong><span class="related-tagline">Where a liveness gate earns its place in production.</span></span></a><a class="related-card" href="/learn/dataset-research.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><strong>Dataset & Research</strong><span class="related-tagline">How the data was collected, split, and verified - and why that matters more than the model.</span></span></a><a class="related-card" href="/learn/analytics.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><strong>Analytics</strong><span class="related-tagline">Measuring what the model does in the field, without storing what it sees.</span></span></a></div></section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/reveal.js"></script>
+</body>
+</html>

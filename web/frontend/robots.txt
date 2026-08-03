@@ -1,0 +1,11 @@
+# Fingerprint PAD
+User-agent: *
+Allow: /
+
+# API responses are JSON, not content - no value in a search index.
+Disallow: /api/
+
+# Reached only by scanning a QR code; meaningless as a search result.
+Disallow: /collect-mobile.html
+
+Sitemap: https://fingerprint-liveness-detection-yhvl.onrender.com/sitemap.xml

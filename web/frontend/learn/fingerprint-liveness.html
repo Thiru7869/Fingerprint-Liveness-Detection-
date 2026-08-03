@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fingerprint Liveness Detection &mdash; Fingerprint PAD</title>
+  <meta name="description" content="How fingerprint liveness detection works, the visual cues a model learns, contact versus contactless capture, and the limits of a small self-collected dataset." />
+  <link rel="canonical" href="/learn/fingerprint-liveness.html" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fingerprint PAD" />
+  <meta property="og:title" content="Fingerprint Liveness Detection &mdash; Fingerprint PAD" />
+  <meta property="og:description" content="How fingerprint liveness detection works, the visual cues a model learns, contact versus contactless capture, and the limits of a small self-collected dataset." />
+  <meta property="og:url" content="/learn/fingerprint-liveness.html" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fingerprint Liveness Detection &mdash; Fingerprint PAD" />
+  <meta name="twitter:description" content="How fingerprint liveness detection works, the visual cues a model learns, contact versus contactless capture, and the limits of a small self-collected dataset." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Fingerprint Liveness Detection",
+      "description": "How fingerprint liveness detection works, the visual cues a model learns, contact versus contactless capture, and the limits of a small self-collected dataset.",
+      "articleSection": "Knowledge Center",
+      "url": "/learn/fingerprint-liveness.html",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Fingerprint PAD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why MobileNetV3-Small?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It's a strong accuracy-per-FLOP trade-off designed for mobile inference, keeping CPU-only latency well under the 500ms budget while remaining accurate enough for a texture-discrimination task."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Would a bigger model do better?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Probably marginally, on a dataset this size the bottleneck is data, not capacity. More real, more varied images would help far more than a larger backbone."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it run on-device?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The model is a few megabytes and runs comfortably on CPU - that's why this backbone was chosen."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="learn-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3.9 0-7 3.1-7 7"/><path d="M12 9c-1.7 0-3 1.3-3 3"/><path d="M19 12c0-3.9-3.1-7-7-7"/><path d="M12 13v6"/><circle cx="12" cy="12" r="1"/></svg></span>
+      <p class="learn-eyebrow">Knowledge Center</p>
+      <h1 class="hero-title">Fingerprint Liveness Detection</h1>
+      <p class="hero-subtitle">Telling a living fingertip from a convincing copy of one.</p>
+    </div>
+  </header>
+
+  <main class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <a href="/learn/index.html">Knowledge Center</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Fingerprint Liveness Detection</span>
+    </nav>
+
+<section class="learn-section"><h2>The core problem</h2><p>Fingerprints are not secret. They're left on every surface you touch, they appear in photographs, and they can be lifted, printed, moulded or displayed. Any biometric system that treats a fingerprint <em>image</em> as proof of a fingerprint's <em>owner being present</em> is making an unwarranted leap.</p><p>Fingerprint liveness detection closes that gap by asking whether the ridge pattern in front of the camera belongs to living tissue right now.</p></section>
+<section class="learn-section"><h2>What the model actually learns</h2><div class="learn-card-grid"><div class="learn-card"><h3>Ridge continuity & depth</h3><p>Real skin has three-dimensional ridge structure that scatters light unevenly. A flat reproduction does not.</p></div><div class="learn-card"><h3>Print artefacts</h3><p>Halftone dot patterns, ink bleed, and paper fibre texture that never appear on skin.</p></div><div class="learn-card"><h3>Screen artefacts</h3><p>Moir&eacute; interference, pixel grid structure, backlight uniformity and specular glare.</p></div><div class="learn-card"><h3>Perspiration & elasticity</h3><p>Subtle moisture and deformation cues present in live tissue, absent in a static artefact.</p></div></div></section>
+<section class="learn-section"><h2>Contact vs contactless capture</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th></th><th>Contact scanner</th><th>Contactless (camera)</th></tr></thead><tbody><tr><td>Image source</td><td>Direct sensor contact (optical, capacitive, ultrasonic)</td><td>Standard camera at a distance</td></tr><tr><td>Consistency</td><td>Highly controlled and repeatable</td><td>Varies with lighting, angle, distance, background</td></tr><tr><td>Extra PAD signals</td><td>Capacitance, temperature, pulse available</td><td>Visual texture cues only</td></tr><tr><td>Attack surface</td><td>Moulds, gelatin, latex overlays</td><td>Printed photos, screen replays, moulds</td></tr><tr><td>Used by this project</td><td>No</td><td><strong>Yes</strong> &mdash; phone/webcam capture</td></tr></tbody></table></div><p class="hint hint--spaced">This project targets the contactless case, which has fewer signals available and is correspondingly harder.</p></section>
+<section class="learn-section"><h2>How this project approaches it</h2><p>A MobileNetV3-Small backbone, ImageNet-pretrained and fully fine-tuned (not a frozen-feature linear probe), classifies 224&times;224 RGB captures into LIVE and SPOOF. Augmentation is deliberately constrained: rotation, mild brightness/contrast jitter, flips, small crops and light sensor noise - but nothing that would destroy the very texture cues the model needs. Heavy blur or grayscale conversion would erase print dots and screen moir&eacute; along with the noise.</p></section>
+<section class="learn-section"><h2>Known limitations, stated plainly</h2><div class="learn-card-grid"><div class="learn-card"><h3>Two attack types only</h3><p>Printed photo and screen replay. A 3D mould or latex overlay is out of scope and untested.</p></div><div class="learn-card"><h3>Few subjects</h3><p>A single- or few-subject dataset makes no claim of demographic or cross-subject generalisation.</p></div><div class="learn-card"><h3>Small test split</h3><p>At assessment scale, APCER and BPCER carry wide confidence intervals - which is why this project reports bootstrap CIs rather than bare point estimates.</p></div><div class="learn-card"><h3>Not production-validated</h3><p>Demonstrative of methodology, not a certified biometric component.</p></div></div></section>
+<section class="learn-section"><h2>Frequently asked questions</h2><div class="faq-list"><details class="faq-item"><summary>Why MobileNetV3-Small?</summary><p>It's a strong accuracy-per-FLOP trade-off designed for mobile inference, keeping CPU-only latency well under the 500ms budget while remaining accurate enough for a texture-discrimination task.</p></details><details class="faq-item"><summary>Would a bigger model do better?</summary><p>Probably marginally, on a dataset this size the bottleneck is data, not capacity. More real, more varied images would help far more than a larger backbone.</p></details><details class="faq-item"><summary>Can it run on-device?</summary><p>Yes. The model is a few megabytes and runs comfortably on CPU - that's why this backbone was chosen.</p></details></div></section>
+<section class="learn-section"><h2>References & further reading</h2><ul class="ref-list"><li><a href="https://arxiv.org/abs/1905.02244" target="_blank" rel="noopener noreferrer">Howard et al., 'Searching for MobileNetV3' (ICCV 2019) &#8599;</a></li><li><a href="https://www.iso.org/standard/53227.html" target="_blank" rel="noopener noreferrer">ISO/IEC 30107-1 &mdash; PAD framework &#8599;</a></li></ul></section>
+
+<section class="learn-section"><h2>Continue reading</h2><div class="related-grid"><a class="related-card" href="/learn/presentation-attack-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9.3-4-1-7-4.9-7-9.3V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Presentation Attack Detection (PAD)</strong><span class="related-tagline">The security gate that runs before biometric matching.</span></span></a><a class="related-card" href="/learn/live-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><span><strong>Live Detection</strong><span class="related-tagline">Confirming a real, present fingertip - with a calibrated decision, not a guess.</span></span></a><a class="related-card" href="/learn/print-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg></span><span><strong>Print Attack Detection</strong><span class="related-tagline">Catching a fingerprint printed on paper and re-photographed.</span></span></a><a class="related-card" href="/learn/replay-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><strong>Replay Attack Detection</strong><span class="related-tagline">Catching a fingerprint displayed on a screen and re-captured.</span></span></a><a class="related-card" href="/learn/security.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><strong>Security Benefits</strong><span class="related-tagline">What a liveness gate actually buys you - and what it doesn't.</span></span></a><a class="related-card" href="/learn/enterprise.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 16h6"/></svg></span><span><strong>Enterprise Applications</strong><span class="related-tagline">Where a liveness gate earns its place in production.</span></span></a><a class="related-card" href="/learn/dataset-research.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><strong>Dataset & Research</strong><span class="related-tagline">How the data was collected, split, and verified - and why that matters more than the model.</span></span></a><a class="related-card" href="/learn/analytics.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><strong>Analytics</strong><span class="related-tagline">Measuring what the model does in the field, without storing what it sees.</span></span></a></div></section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/reveal.js"></script>
+</body>
+</html>

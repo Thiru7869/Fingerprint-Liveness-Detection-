@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Security Benefits &mdash; Fingerprint PAD</title>
+  <meta name="description" content="The threat model PAD addresses, its position in defence in depth, the privacy posture of this implementation, and an honest account of residual risk." />
+  <link rel="canonical" href="/learn/security.html" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fingerprint PAD" />
+  <meta property="og:title" content="Security Benefits &mdash; Fingerprint PAD" />
+  <meta property="og:description" content="The threat model PAD addresses, its position in defence in depth, the privacy posture of this implementation, and an honest account of residual risk." />
+  <meta property="og:url" content="/learn/security.html" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Security Benefits &mdash; Fingerprint PAD" />
+  <meta name="twitter:description" content="The threat model PAD addresses, its position in defence in depth, the privacy posture of this implementation, and an honest account of residual risk." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Security Benefits",
+      "description": "The threat model PAD addresses, its position in defence in depth, the privacy posture of this implementation, and an honest account of residual risk.",
+      "articleSection": "Knowledge Center",
+      "url": "/learn/security.html",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Fingerprint PAD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can PAD replace multi-factor authentication?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It strengthens the biometric factor - it doesn't turn one factor into two."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens on an uncertain sample?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It's rejected. BPCER \u2264 3% is the explicit budget for that inconvenience."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is biometric data transmitted anywhere?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Prediction sends an image the user chose to capture and stores none of it; WebAuthn transmits no biometric data at all."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="learn-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+      <p class="learn-eyebrow">Knowledge Center</p>
+      <h1 class="hero-title">Security Benefits</h1>
+      <p class="hero-subtitle">What a liveness gate actually buys you - and what it doesn't.</p>
+    </div>
+  </header>
+
+  <main class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <a href="/learn/index.html">Knowledge Center</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Security Benefits</span>
+    </nav>
+
+<section class="learn-section"><h2>The threat model</h2><p>PAD addresses one specific attacker: someone who has obtained a copy of a legitimate user's fingerprint and presents that copy to the sensor. That attacker is realistic - fingerprints are left on everything and appear in ordinary photographs - and matching alone offers no defence at all against them.</p><p>PAD does <em>not</em> address stolen templates, compromised endpoints, replayed network traffic, or coerced genuine users. Those need different controls.</p></section>
+<section class="learn-section"><h2>What it adds</h2><div class="learn-card-grid"><div class="learn-card"><h3>Raises attack cost</h3><p>A photograph is no longer sufficient. The attacker needs an artefact that survives texture analysis.</p></div><div class="learn-card"><h3>Fails closed</h3><p>An uncertain sample is rejected, not waved through. The default is safety.</p></div><div class="learn-card"><h3>Auditable decisions</h3><p>Every verdict carries a score, a threshold and a latency - so a decision can be reviewed rather than trusted blindly.</p></div><div class="learn-card"><h3>Calibrated, stated policy</h3><p>BPCER &le; 3% is an explicit, defensible commitment, not an emergent property of a default.</p></div></div></section>
+<section class="learn-section"><h2>Defence in depth</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th>Layer</th><th>Answers</th><th>Defeated by</th></tr></thead><tbody><tr><td>Liveness (PAD)</td><td>Is this real?</td><td>A sufficiently good artefact</td></tr><tr><td>Matching</td><td>Is this the right person?</td><td>A copy of the right person's trait</td></tr><tr><td>Possession factor</td><td>Do they hold the enrolled device?</td><td>Device theft</td></tr><tr><td>Knowledge factor</td><td>Do they know the secret?</td><td>Phishing, shoulder-surfing</td></tr><tr><td>Behavioural signals</td><td>Does usage look normal?</td><td>Patient, careful attackers</td></tr></tbody></table></div><p class="hint hint--spaced">No single layer is sufficient. PAD closes a gap the others structurally cannot.</p></section>
+<section class="learn-section"><h2>Privacy posture of this implementation</h2><p>Security controls that themselves create a breach target are a poor trade. This implementation takes deliberate positions:</p><ul><li><strong>No captured image is ever stored.</strong> Predictions persist metadata only - verdict, score, latency.</li><li><strong>No biometric template is ever stored.</strong> WebAuthn step-up keeps only a public key and an opaque credential id; the fingerprint or face that unlocks the device never leaves it.</li><li><strong>Raw captures stay out of version control.</strong> The dataset directories are git-ignored, because committing biometric images to a public repository is irreversible.</li><li><strong>Audit logs hash the client IP</strong> and expire automatically after 90 days.</li></ul></section>
+<section class="learn-section"><h2>Residual risk, stated honestly</h2><p>This model was trained on two attack types from a small, few-subject dataset. It has no knowledge of 3D moulds, gelatin or latex overlays, and makes no claim of cross-demographic generalisation. It raises the cost of the attacks it has seen; it does not make the system unspoofable, and should not be described as if it did.</p></section>
+<section class="learn-section"><h2>Frequently asked questions</h2><div class="faq-list"><details class="faq-item"><summary>Can PAD replace multi-factor authentication?</summary><p>No. It strengthens the biometric factor - it doesn't turn one factor into two.</p></details><details class="faq-item"><summary>What happens on an uncertain sample?</summary><p>It's rejected. BPCER &le; 3% is the explicit budget for that inconvenience.</p></details><details class="faq-item"><summary>Is biometric data transmitted anywhere?</summary><p>No. Prediction sends an image the user chose to capture and stores none of it; WebAuthn transmits no biometric data at all.</p></details></div></section>
+<section class="learn-section"><h2>References & further reading</h2><ul class="ref-list"><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP Authentication Cheat Sheet &#8599;</a></li><li><a href="https://www.w3.org/TR/webauthn-2/" target="_blank" rel="noopener noreferrer">W3C Web Authentication (WebAuthn) Level 2 &#8599;</a></li><li><a href="https://pages.nist.gov/800-63-3/sp800-63b.html" target="_blank" rel="noopener noreferrer">NIST SP 800-63B &mdash; Digital Identity Guidelines: Authentication &#8599;</a></li></ul></section>
+
+<section class="learn-section"><h2>Continue reading</h2><div class="related-grid"><a class="related-card" href="/learn/presentation-attack-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9.3-4-1-7-4.9-7-9.3V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Presentation Attack Detection (PAD)</strong><span class="related-tagline">The security gate that runs before biometric matching.</span></span></a><a class="related-card" href="/learn/fingerprint-liveness.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3.9 0-7 3.1-7 7"/><path d="M12 9c-1.7 0-3 1.3-3 3"/><path d="M19 12c0-3.9-3.1-7-7-7"/><path d="M12 13v6"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>Fingerprint Liveness Detection</strong><span class="related-tagline">Telling a living fingertip from a convincing copy of one.</span></span></a><a class="related-card" href="/learn/live-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><span><strong>Live Detection</strong><span class="related-tagline">Confirming a real, present fingertip - with a calibrated decision, not a guess.</span></span></a><a class="related-card" href="/learn/print-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg></span><span><strong>Print Attack Detection</strong><span class="related-tagline">Catching a fingerprint printed on paper and re-photographed.</span></span></a><a class="related-card" href="/learn/replay-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><strong>Replay Attack Detection</strong><span class="related-tagline">Catching a fingerprint displayed on a screen and re-captured.</span></span></a><a class="related-card" href="/learn/enterprise.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 16h6"/></svg></span><span><strong>Enterprise Applications</strong><span class="related-tagline">Where a liveness gate earns its place in production.</span></span></a><a class="related-card" href="/learn/dataset-research.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><strong>Dataset & Research</strong><span class="related-tagline">How the data was collected, split, and verified - and why that matters more than the model.</span></span></a><a class="related-card" href="/learn/analytics.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><strong>Analytics</strong><span class="related-tagline">Measuring what the model does in the field, without storing what it sees.</span></span></a></div></section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/reveal.js"></script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dataset & Research &mdash; Fingerprint PAD</title>
+  <meta name="description" content="Dataset composition, stratified splitting, the automated verification gate, and the research context behind this project's methodology." />
+  <link rel="canonical" href="/learn/dataset-research.html" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Fingerprint PAD" />
+  <meta property="og:title" content="Dataset & Research &mdash; Fingerprint PAD" />
+  <meta property="og:description" content="Dataset composition, stratified splitting, the automated verification gate, and the research context behind this project's methodology." />
+  <meta property="og:url" content="/learn/dataset-research.html" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Dataset & Research &mdash; Fingerprint PAD" />
+  <meta name="twitter:description" content="Dataset composition, stratified splitting, the automated verification gate, and the research context behind this project's methodology." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Dataset & Research",
+      "description": "Dataset composition, stratified splitting, the automated verification gate, and the research context behind this project's methodology.",
+      "articleSection": "Knowledge Center",
+      "url": "/learn/dataset-research.html",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Fingerprint PAD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why not use a public fingerprint dataset?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Most are access-gated or licensed in ways that don't permit redistribution, and the assignment explicitly disallows agreement-gated sets. Self-collection also matches the contactless attack scenario being modelled."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is 80 images enough?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "For demonstrating methodology, yes. For a production claim, no - and this project states that rather than implying otherwise."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why report confidence intervals?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Because with ~6 test images per class, a single APCER figure is far less precise than one decimal place suggests."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="learn-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+      <p class="learn-eyebrow">Knowledge Center</p>
+      <h1 class="hero-title">Dataset & Research</h1>
+      <p class="hero-subtitle">How the data was collected, split, and verified - and why that matters more than the model.</p>
+    </div>
+  </header>
+
+  <main class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <a href="/learn/index.html">Knowledge Center</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Dataset & Research</span>
+    </nav>
+
+<section class="learn-section"><h2>Data quality dominates model choice</h2><p>At this scale, the dataset determines the result far more than the architecture does. A larger backbone trained on unrepresentative images will underperform a small one trained on varied, honest captures. That's why most of this project's engineering effort went into collection tooling and verification rather than model search.</p></section>
+<section class="learn-section"><h2>Dataset composition</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th>Class</th><th>Target</th><th>Description</th></tr></thead><tbody><tr><td><strong>LIVE</strong></td><td>40</td><td>Real fingertip captures, varied in angle, lighting, distance and background</td></tr><tr><td><strong>SPOOF &mdash; print</strong></td><td>20</td><td>A live capture printed on paper, then re-photographed</td></tr><tr><td><strong>SPOOF &mdash; screen</strong></td><td>20</td><td>A live capture displayed on a screen, then re-photographed</td></tr></tbody></table></div><p class="hint hint--spaced">30 per class is the assignment floor; 40 is this project's target so the 15% test split isn't vanishingly small.</p></section>
+<section class="learn-section"><h2>Stratified splitting, and why it's not optional</h2><p>The split is 70% train / 15% validation / 15% test, stratified by class <em>and</em> by attack sub-type. With ~80 images, an unlucky random split could place every screen-replay sample in training and none in test - and the reported APCER would then say nothing whatsoever about screen attacks while looking perfectly respectable.</p><p>The split is computed once with a fixed seed and persisted to a manifest, so re-running training or recalibrating a threshold never quietly reshuffles which images count as test data.</p></section>
+<section class="learn-section"><h2>The verification gate</h2><ol class="step-list"><li><span class="step-index" aria-hidden="true">1</span><div><h3>Structure & naming</h3><p>Directory layout and filename prefixes are checked against the exact rules the training pipeline enforces - reused, not reimplemented, so they cannot drift.</p></div></li><li><span class="step-index" aria-hidden="true">2</span><div><h3>Counts & balance</h3><p>Per-class and per-attack-type counts against both the floor and the target.</p></div></li><li><span class="step-index" aria-hidden="true">3</span><div><h3>Blur</h3><p>Laplacian variance flags soft captures for human review.</p></div></li><li><span class="step-index" aria-hidden="true">4</span><div><h3>Near-duplicates</h3><p>Perceptual hashing catches images that would inflate apparent dataset size without adding information.</p></div></li><li><span class="step-index" aria-hidden="true">5</span><div><h3>Resolution & integrity</h3><p>Sub-224px sources and unreadable files are surfaced before training, not during it.</p></div></li><li><span class="step-index" aria-hidden="true">6</span><div><h3>Contamination</h3><p>Any leftover placeholder-named file is a hard failure, so a partially-cleaned directory cannot silently pass.</p></div></li></ol></section>
+<section class="learn-section"><h2>Evaluation methodology</h2><p>The threshold is calibrated on the validation split only, then applied unchanged to the held-out test split exactly once. Reported alongside APCER, BPCER and EER: AUC, a per-attack-type APCER breakdown, mean CPU latency, and <strong>bootstrap 95% confidence intervals</strong> - because at this sample size a bare point estimate implies precision the data cannot support.</p></section>
+<section class="learn-section"><h2>Data integrity commitments</h2><div class="learn-card-grid"><div class="learn-card"><h3>No synthetic images</h3><p>No generated, downloaded or AI-produced fingerprints are used as training or evaluation data. Ever.</p></div><div class="learn-card"><h3>No unlicensed datasets</h3><p>The sample gallery ships empty rather than redistribute images without clear rights.</p></div><div class="learn-card"><h3>Placeholder results are labelled</h3><p>Metrics from placeholder data were explicitly marked as meaningless rather than quietly reported.</p></div><div class="learn-card"><h3>Raw captures stay private</h3><p>Dataset directories are git-ignored; biometric images never enter version control.</p></div></div></section>
+<section class="learn-section"><h2>Frequently asked questions</h2><div class="faq-list"><details class="faq-item"><summary>Why not use a public fingerprint dataset?</summary><p>Most are access-gated or licensed in ways that don't permit redistribution, and the assignment explicitly disallows agreement-gated sets. Self-collection also matches the contactless attack scenario being modelled.</p></details><details class="faq-item"><summary>Is 80 images enough?</summary><p>For demonstrating methodology, yes. For a production claim, no - and this project states that rather than implying otherwise.</p></details><details class="faq-item"><summary>Why report confidence intervals?</summary><p>Because with ~6 test images per class, a single APCER figure is far less precise than one decimal place suggests.</p></details></div></section>
+<section class="learn-section"><h2>References & further reading</h2><ul class="ref-list"><li><a href="https://livdet.org/" target="_blank" rel="noopener noreferrer">LivDet &mdash; Liveness Detection Competition series &#8599;</a></li><li><a href="https://www.iso.org/standard/79520.html" target="_blank" rel="noopener noreferrer">ISO/IEC 30107-3 &mdash; Testing and reporting &#8599;</a></li><li><a href="https://www.routledge.com/An-Introduction-to-the-Bootstrap/Efron-Tibshirani/p/book/9780412042317" target="_blank" rel="noopener noreferrer">Efron & Tibshirani, <em>An Introduction to the Bootstrap</em> &#8599;</a></li></ul></section>
+
+<section class="learn-section"><h2>Continue reading</h2><div class="related-grid"><a class="related-card" href="/learn/presentation-attack-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9.3-4-1-7-4.9-7-9.3V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Presentation Attack Detection (PAD)</strong><span class="related-tagline">The security gate that runs before biometric matching.</span></span></a><a class="related-card" href="/learn/fingerprint-liveness.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3.9 0-7 3.1-7 7"/><path d="M12 9c-1.7 0-3 1.3-3 3"/><path d="M19 12c0-3.9-3.1-7-7-7"/><path d="M12 13v6"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>Fingerprint Liveness Detection</strong><span class="related-tagline">Telling a living fingertip from a convincing copy of one.</span></span></a><a class="related-card" href="/learn/live-detection.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span><span><strong>Live Detection</strong><span class="related-tagline">Confirming a real, present fingertip - with a calibrated decision, not a guess.</span></span></a><a class="related-card" href="/learn/print-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg></span><span><strong>Print Attack Detection</strong><span class="related-tagline">Catching a fingerprint printed on paper and re-photographed.</span></span></a><a class="related-card" href="/learn/replay-attack.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><strong>Replay Attack Detection</strong><span class="related-tagline">Catching a fingerprint displayed on a screen and re-captured.</span></span></a><a class="related-card" href="/learn/security.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><strong>Security Benefits</strong><span class="related-tagline">What a liveness gate actually buys you - and what it doesn't.</span></span></a><a class="related-card" href="/learn/enterprise.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M9 16h6"/></svg></span><span><strong>Enterprise Applications</strong><span class="related-tagline">Where a liveness gate earns its place in production.</span></span></a><a class="related-card" href="/learn/analytics.html"><span class="related-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><strong>Analytics</strong><span class="related-tagline">Measuring what the model does in the field, without storing what it sees.</span></span></a></div></section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/reveal.js"></script>
+</body>
+</html>
