@@ -96,6 +96,7 @@
     </nav>
 
 <section class="learn-section"><h2>Why measure at all</h2><p>A model's test-set metrics describe the day it was evaluated. Production behaviour drifts: new devices, new lighting, new attack techniques. Analytics is how you notice a spoof rate climbing or a confidence distribution flattening <em>before</em> it becomes an incident.</p></section>
+<aside class="learn-callout learn-callout--key"><p class="learn-callout-title">One number is never the answer</p><p>APCER and BPCER describe a single chosen operating point; EER and AUC describe the model across all of them. Quoting one without the other hides exactly the trade-off a reader needs to judge.</p></aside>
 <section class="learn-section"><h2>Where each metric comes from</h2><div class="diagram-wrap">
 <svg class="diagram" viewBox="0 0 720 185" role="img" aria-label="The confusion matrix yields APCER and BPCER; sweeping the threshold across all operating points yields the EER and the AUC.">
   <title>Where each metric comes from</title>

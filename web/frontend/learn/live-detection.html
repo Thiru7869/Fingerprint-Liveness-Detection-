@@ -96,6 +96,7 @@
     </nav>
 
 <section class="learn-section"><h2>From capture to verdict</h2><p>Every prediction in this system - CLI, webcam demo, web upload, phone capture - runs through the same code path. There is exactly one implementation of &ldquo;how an image becomes a decision&rdquo;, so no entry point can drift from another.</p></section>
+<aside class="learn-callout learn-callout--warn"><p class="learn-callout-title">A score is only as good as the frame</p><p>The model returns a confident number for a blurred, dark, or badly framed image just as readily as for a good one. Rejecting bad frames before scoring is part of the detector, not a nicety on top of it.</p></aside>
 <section class="learn-section"><h2>Quality gate before scoring</h2><div class="diagram-wrap">
 <svg class="diagram" viewBox="0 0 720 150" role="img" aria-label="Capture quality loop: framing, focus and lighting are checked before a frame is accepted; a failed check returns the user to adjust rather than scoring a bad frame.">
   <title>Quality gate before scoring</title>

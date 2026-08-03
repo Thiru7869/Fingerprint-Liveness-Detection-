@@ -96,6 +96,7 @@
     </nav>
 
 <section class="learn-section"><h2>What PAD actually is</h2><p>A <strong>presentation attack</strong> is any attempt to defeat a biometric system by presenting a fake artefact to the sensor - a printed photo, a screen replay, a moulded finger. <strong>Presentation Attack Detection</strong> is the countermeasure: a classifier that decides whether the thing in front of the sensor is a real, live human trait or an artefact.</p><p>Crucially, PAD is not identity verification. It answers <em>&ldquo;is this real?&rdquo;</em>, never <em>&ldquo;who is this?&rdquo;</em>. Those are separate stages, and PAD runs first.</p></section>
+<aside class="learn-callout learn-callout--key"><p class="learn-callout-title">The core asymmetry</p><p>A matcher asks <em>whose</em> fingerprint this is. PAD asks whether it is a fingerprint at all. A system with only the first question will happily authenticate a photograph of the right person.</p></aside>
 <section class="learn-section"><h2>Where PAD sits</h2><div class="diagram-wrap">
 <svg class="diagram" viewBox="0 0 720 130" role="img" aria-label="Capture flows into preprocessing, then the PAD model, then a calibrated threshold, which either rejects the sample or passes it to fingerprint matching.">
   <title>PAD sits before matching</title>

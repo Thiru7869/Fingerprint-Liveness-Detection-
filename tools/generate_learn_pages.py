@@ -229,6 +229,16 @@ def diagram(title: str, svg: str, caption: str = "") -> dict:
     return {"type": "diagram", "title": title, "svg": svg, "caption": caption}
 
 
+def callout(body: str, kind: str = "key", title: str = "Key point") -> dict:
+    """A pulled-out takeaway.
+
+    Long technical prose buries its own conclusions. A callout marks the
+    sentence a reader should leave with, so skimming still yields the
+    argument and not just the topic.
+    """
+    return {"type": "callout", "kind": kind, "title": title, "body": body}
+
+
 def faq(items: list[tuple[str, str]]) -> dict:
     return {"type": "faq", "title": "Frequently asked questions", "items": items}
 
@@ -255,6 +265,11 @@ TOPICS: dict[str, dict] = {
                 "the thing in front of the sensor is a real, live human trait or an artefact.</p>"
                 "<p>Crucially, PAD is not identity verification. It answers <em>&ldquo;is this real?&rdquo;</em>, never "
                 "<em>&ldquo;who is this?&rdquo;</em>. Those are separate stages, and PAD runs first.</p>",
+            ),
+            callout(
+                "A matcher asks <em>whose</em> fingerprint this is. PAD asks whether it is a fingerprint at all. A system with only the first question will happily authenticate a photograph of the right person.",
+                kind="key",
+                title="The core asymmetry",
             ),
             diagram(
                 "Where PAD sits",
@@ -333,6 +348,11 @@ TOPICS: dict[str, dict] = {
                 "<p>Fingerprint liveness detection closes that gap by asking whether the ridge pattern in front of the "
                 "camera belongs to living tissue right now.</p>",
             ),
+            callout(
+                "Every hand-written liveness rule is a single cue an attacker can target. A texture model has to be defeated on many correlated cues at once, which is a materially harder problem than beating any one threshold.",
+                kind="key",
+                title="Why texture, not rules",
+            ),
             diagram("The cues a model learns", DIAGRAM_LIVENESS_CUES,
                     "Liveness is not one signal. A replica usually fails several of these at once, which is why a texture model generalises better than any single hand-written rule."),
             cards(
@@ -399,6 +419,11 @@ TOPICS: dict[str, dict] = {
                 "same code path. There is exactly one implementation of &ldquo;how an image becomes a decision&rdquo;, "
                 "so no entry point can drift from another.</p>",
             ),
+            callout(
+                "The model returns a confident number for a blurred, dark, or badly framed image just as readily as for a good one. Rejecting bad frames before scoring is part of the detector, not a nicety on top of it.",
+                kind="warn",
+                title="A score is only as good as the frame",
+            ),
             diagram("Quality gate before scoring", DIAGRAM_CAPTURE_LOOP,
                     "Scoring a blurred or badly lit frame produces a confident number from bad evidence. Rejecting the frame and asking for another is the honest response."),
             steps(
@@ -457,6 +482,11 @@ TOPICS: dict[str, dict] = {
                 "<p>The cheapest credible presentation attack. An attacker obtains a fingerprint image - from a "
                 "photograph, a lifted latent print, or a leaked database - prints it, and holds the print in front of "
                 "the sensor. No specialist equipment, no materials science, just a printer.</p>",
+            ),
+            callout(
+                "A printed attack needs a printer and a photograph. That low bar is exactly why it is the most common attack - and its halftone dot structure is also the most visually distinctive artefact of the three.",
+                kind="key",
+                title="Cheap to mount, cheap to detect",
             ),
             diagram("Attack chain", DIAGRAM_PRINT_ATTACK),
             cards(
@@ -522,6 +552,11 @@ TOPICS: dict[str, dict] = {
                 "photographs the screen. It requires no consumables, can be adjusted instantly for brightness and "
                 "scale, and every attacker already owns the hardware.</p>",
             ),
+            callout(
+                "A display cannot show a fingerprint without also showing its own pixel grid, backlight uniformity and specular glare. The attack carries its own evidence.",
+                kind="key",
+                title="The screen betrays itself",
+            ),
             diagram("Attack chain", DIAGRAM_REPLAY_ATTACK),
             cards(
                 "What gives it away",
@@ -585,6 +620,11 @@ TOPICS: dict[str, dict] = {
                 "against them.</p>"
                 "<p>PAD does <em>not</em> address stolen templates, compromised endpoints, replayed network traffic, or "
                 "coerced genuine users. Those need different controls.</p>",
+            ),
+            callout(
+                "Passing a liveness check proves a real finger was present. It does not prove whose finger, and it does not authorise anything. Treating a PAD verdict as an authentication decision is the most common design error in this space.",
+                kind="warn",
+                title="PAD is not authentication",
             ),
             diagram("PAD is one layer, not the whole defence", DIAGRAM_DEFENCE_LAYERS,
                     "PAD answers \u201cis this a real finger?\u201d It does not answer \u201cis this the right person?\u201d or \u201cshould this transaction proceed?\u201d Treating it as a complete defence is a design error."),
@@ -655,6 +695,11 @@ TOPICS: dict[str, dict] = {
                 "Where PAD is deployed",
                 "<p>Anywhere a biometric decision carries real consequence and the capture device isn't physically "
                 "supervised. The less control you have over the capture environment, the more a liveness gate matters.</p>",
+            ),
+            callout(
+                "APCER failures are security incidents and get attention. BPCER failures are support tickets, abandoned signups and silent churn - usually the larger bill, and the reason the threshold is calibrated on BPCER.",
+                kind="key",
+                title="Cost lives in the false rejects",
             ),
             diagram("Deployment topology", DIAGRAM_DEPLOYMENT,
                     "The captured image lives in memory for the duration of the request and is not written to disk, which keeps the deployment out of biometric-retention scope."),
@@ -727,6 +772,11 @@ TOPICS: dict[str, dict] = {
                 "backbone trained on unrepresentative images will underperform a small one trained on varied, honest "
                 "captures. That's why most of this project's engineering effort went into collection tooling and "
                 "verification rather than model search.</p>",
+            ),
+            callout(
+                "Calibrating on test data produces a number that describes the data you already have rather than the users you don't. Validation calibrates; test is read once, at the end.",
+                kind="warn",
+                title="The threshold must never see the test set",
             ),
             diagram("Stratified split by class and attack type", DIAGRAM_SPLIT,
                     "Splitting on the class alone can leave a whole attack sub-type out of validation, so the threshold gets calibrated against an attack the model never had to face."),
@@ -802,6 +852,11 @@ TOPICS: dict[str, dict] = {
                 "<p>A model's test-set metrics describe the day it was evaluated. Production behaviour drifts: new "
                 "devices, new lighting, new attack techniques. Analytics is how you notice a spoof rate climbing or a "
                 "confidence distribution flattening <em>before</em> it becomes an incident.</p>",
+            ),
+            callout(
+                "APCER and BPCER describe a single chosen operating point; EER and AUC describe the model across all of them. Quoting one without the other hides exactly the trade-off a reader needs to judge.",
+                kind="key",
+                title="One number is never the answer",
             ),
             diagram("Where each metric comes from", DIAGRAM_METRIC_FLOW,
                     "APCER and BPCER describe one chosen operating point. EER and AUC describe the model across all of them - they answer different questions and neither replaces the other."),
@@ -913,6 +968,13 @@ def render_section(block: dict) -> str:
             f'<section class="learn-section"><h2>{title}</h2>'
             f'<div class="table-scroll"><table class="data-table data-table--compare">'
             f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>{caption}</section>"
+        )
+
+    if kind == "callout":
+        return (
+            f'<aside class="learn-callout learn-callout--{block["kind"]}">'
+            f'<p class="learn-callout-title">{block["title"]}</p>'
+            f'<p>{block["body"]}</p></aside>'
         )
 
     if kind == "faq":

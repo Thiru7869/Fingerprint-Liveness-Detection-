@@ -96,6 +96,7 @@
     </nav>
 
 <section class="learn-section"><h2>Data quality dominates model choice</h2><p>At this scale, the dataset determines the result far more than the architecture does. A larger backbone trained on unrepresentative images will underperform a small one trained on varied, honest captures. That's why most of this project's engineering effort went into collection tooling and verification rather than model search.</p></section>
+<aside class="learn-callout learn-callout--warn"><p class="learn-callout-title">The threshold must never see the test set</p><p>Calibrating on test data produces a number that describes the data you already have rather than the users you don't. Validation calibrates; test is read once, at the end.</p></aside>
 <section class="learn-section"><h2>Stratified split by class and attack type</h2><div class="diagram-wrap">
 <svg class="diagram" viewBox="0 0 720 175" role="img" aria-label="Stratified split: every class and attack sub-type is divided across train, validation and test in the same proportions, so no split is missing an attack type.">
   <title>Stratified split by class and attack type</title>

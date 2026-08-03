@@ -96,6 +96,7 @@
     </nav>
 
 <section class="learn-section"><h2>The threat model</h2><p>PAD addresses one specific attacker: someone who has obtained a copy of a legitimate user's fingerprint and presents that copy to the sensor. That attacker is realistic - fingerprints are left on everything and appear in ordinary photographs - and matching alone offers no defence at all against them.</p><p>PAD does <em>not</em> address stolen templates, compromised endpoints, replayed network traffic, or coerced genuine users. Those need different controls.</p></section>
+<aside class="learn-callout learn-callout--warn"><p class="learn-callout-title">PAD is not authentication</p><p>Passing a liveness check proves a real finger was present. It does not prove whose finger, and it does not authorise anything. Treating a PAD verdict as an authentication decision is the most common design error in this space.</p></aside>
 <section class="learn-section"><h2>PAD is one layer, not the whole defence</h2><div class="diagram-wrap">
 <svg class="diagram" viewBox="0 0 720 190" role="img" aria-label="Defence in depth: presentation attack detection is one layer among capture integrity, liveness, matching and transaction-level controls. No single layer is sufficient alone.">
   <title>PAD is one layer, not the whole defence</title>

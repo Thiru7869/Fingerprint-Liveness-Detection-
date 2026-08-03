@@ -96,6 +96,7 @@
     </nav>
 
 <section class="learn-section"><h2>The core problem</h2><p>Fingerprints are not secret. They're left on every surface you touch, they appear in photographs, and they can be lifted, printed, moulded or displayed. Any biometric system that treats a fingerprint <em>image</em> as proof of a fingerprint's <em>owner being present</em> is making an unwarranted leap.</p><p>Fingerprint liveness detection closes that gap by asking whether the ridge pattern in front of the camera belongs to living tissue right now.</p></section>
+<aside class="learn-callout learn-callout--key"><p class="learn-callout-title">Why texture, not rules</p><p>Every hand-written liveness rule is a single cue an attacker can target. A texture model has to be defeated on many correlated cues at once, which is a materially harder problem than beating any one threshold.</p></aside>
 <section class="learn-section"><h2>The cues a model learns</h2><div class="diagram-wrap">
 <svg class="diagram" viewBox="0 0 720 170" role="img" aria-label="Three families of liveness cue: ridge texture continuity, moisture and elasticity gradients, and three-dimensional curvature shading.">
   <title>What separates a live finger from a replica</title>

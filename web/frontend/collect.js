@@ -54,6 +54,10 @@ const els = {
   deviceType: document.getElementById("device-info-device-type"),
   deviceResolution: document.getElementById("device-info-resolution"),
 
+  cameraOnboarding: document.getElementById("camera-onboarding"),
+  cameraStatus: document.getElementById("camera-status"),
+  cameraStatusText: document.getElementById("camera-status-text"),
+  captureFlash: document.getElementById("capture-flash"),
   cameraPickerRow: document.getElementById("camera-picker-row"),
   cameraSelect: document.getElementById("camera-select"),
   cameraErrorTitle: document.getElementById("camera-error-title"),
@@ -215,6 +219,34 @@ function resizeLocalOverlay() {
 }
 
 /**
+ * Reflect camera state in one persistent indicator.
+ *
+ * The button text alone can't do this job: once the camera is live the
+ * button says "Capture Now", which tells you what you can do but not
+ * whether the device is currently streaming. A recording indicator is also
+ * the honest thing to show while a camera is on.
+ */
+function setCameraStatus(state, text) {
+  els.cameraStatus.className = "camera-status camera-status--" + state;
+  els.cameraStatusText.textContent = text;
+}
+
+/**
+ * Brief flash over the stage when a frame is saved.
+ *
+ * A toast alone is easy to miss while you're looking at your fingertip in
+ * the preview, and the capture is exactly the moment you're not looking at
+ * the rest of the page. Respects prefers-reduced-motion via CSS.
+ */
+function flashCaptureSuccess() {
+  els.captureFlash.classList.remove("capture-flash--active");
+  // Force a reflow so re-adding the class restarts the animation when
+  // captures happen back to back.
+  void els.captureFlash.offsetWidth;
+  els.captureFlash.classList.add("capture-flash--active");
+}
+
+/**
  * Human-readable guidance for each getUserMedia failure.
  *
  * The raw DOMException names mean nothing to a user, and the recovery
@@ -251,6 +283,7 @@ function describeCameraError(err) {
 
 function showCameraError(err) {
   const described = describeCameraError(err);
+  setCameraStatus("error", "Camera unavailable");
   els.cameraErrorTitle.textContent = described.title;
   els.cameraErrorDetail.textContent = described.detail;
   els.cameraUnavailable.classList.remove("hidden");
@@ -321,6 +354,7 @@ async function startLocalCamera(deviceId) {
   hideCameraError();
   els.localStartBtn.disabled = true;
   els.localStartBtn.textContent = "Starting camera...";
+  setCameraStatus("starting", "Requesting camera access...");
 
   const constraints = {
     video: deviceId
@@ -355,6 +389,8 @@ async function startLocalCamera(deviceId) {
   }
 
   els.localPlaceholder.classList.add("hidden");
+  els.cameraOnboarding.classList.add("hidden");
+  setCameraStatus("live", "Camera active");
   resizeLocalOverlay();
   els.localStartBtn.classList.add("hidden");
   els.localStartBtn.disabled = false;
@@ -388,6 +424,8 @@ els.localStopBtn.addEventListener("click", () => {
   els.localProgress.classList.add("hidden");
   els.localStartBtn.classList.remove("hidden");
   els.localStartBtn.textContent = "Capture Images";
+  els.cameraOnboarding.classList.remove("hidden");
+  setCameraStatus("idle", "Camera off");
 });
 
 els.switchToPhoneLink.addEventListener("click", () => switchWorkflow("phone"));
@@ -433,6 +471,7 @@ async function captureLocal() {
       const body = await response.json();
       capturedCount += 1;
       updateCountDisplays();
+      flashCaptureSuccess();
       showToast(`Saved ${body.filename}`);
       refreshProgress();
     } catch (err) {
