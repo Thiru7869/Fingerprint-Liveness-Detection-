@@ -22,13 +22,18 @@ from src.utils import make_generator
 if TYPE_CHECKING:
     from src.config import Config
 
-LIVE_LABEL = 0
-SPOOF_LABEL = 1
-LIVE_DIR_NAME = "live"
-SPOOF_DIR_NAME = "spoof"
-MIN_SAMPLES_PER_CLASS = 30
-MANIFEST_COLUMNS = ["filepath", "label", "attack_type", "split"]
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp"}
+# Re-exported from src/constants.py (a torch-free module) so the web layer
+# can import these without pulling torch in. Every existing
+# `from src.dataset import IMAGE_EXTENSIONS`-style import keeps working.
+from src.constants import (  # noqa: F401  (re-exported for backward compatibility)
+    IMAGE_EXTENSIONS,
+    LIVE_DIR_NAME,
+    LIVE_LABEL,
+    MANIFEST_COLUMNS,
+    MIN_SAMPLES_PER_CLASS,
+    SPOOF_DIR_NAME,
+    SPOOF_LABEL,
+)
 
 
 class DatasetError(Exception):

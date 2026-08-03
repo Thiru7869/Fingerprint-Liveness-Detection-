@@ -36,6 +36,14 @@ class _FakeReadyService:
         self._model = build_model(pretrained=False)
         self._model.eval()
 
+    def ensure_loaded(self) -> bool:
+        # Already "loaded" - the double holds a real model built in __init__.
+        return True
+
+    @property
+    def state(self) -> str:
+        return "ready"
+
     @property
     def is_ready(self) -> bool:
         return True
@@ -71,7 +79,13 @@ class _FakeNotReadyService:
     """Test double standing in for InferenceService before a checkpoint has been trained."""
 
     is_ready = False
+    state = "error"
     status_message = "Checkpoint file not found: 'outputs/checkpoints/liveness_model.pth'"
+
+    def ensure_loaded(self) -> bool:
+        # Mirrors the real service's terminal-error behaviour: a failed load
+        # is not retried on every request.
+        return False
 
     def list_samples(self):
         return []
@@ -176,3 +190,51 @@ def test_samples_list_reflects_fake_service(client, monkeypatch):
     body = response.json()
     assert len(body) == 1
     assert body[0]["id"] == "live_1"
+
+
+# ---------- Cold-start regression guard ----------
+
+
+def test_importing_the_app_does_not_import_torch():
+    """The web app must be importable without paying torch's ~37s import cost.
+
+    This is the invariant that makes Render's free tier usable: uvicorn has
+    to finish startup and serve static pages / health checks immediately,
+    with the model loading on a background thread afterwards. A stray
+    module-level `from src.inference import ...` (or anything that reaches
+    src.dataset / src.model / src.utils) silently reintroduces the stall,
+    so it's asserted here rather than left to code review.
+
+    Runs in a subprocess because torch is almost certainly already in
+    sys.modules by the time the rest of this suite has run.
+    """
+    import subprocess
+    import sys
+
+    probe = (
+        "import sys; import web.backend.main;"
+        "sys.exit(1 if 'torch' in sys.modules else 0)"
+    )
+    result = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True)
+    assert result.returncode == 0, (
+        "Importing web.backend.main pulled in torch. Something now imports "
+        "src.inference/src.model/src.utils/src.dataset at module scope - move it "
+        "inside the function that needs it."
+    )
+
+
+def test_health_does_not_trigger_a_model_load(monkeypatch):
+    """/api/health must stay a cheap state query - Render polls it as the service health check."""
+    calls = []
+
+    class _TrackingService(_FakeNotReadyService):
+        def ensure_loaded(self):
+            calls.append("loaded")
+            return False
+
+    monkeypatch.setattr(main_module, "service", _TrackingService())
+    client = TestClient(main_module.app)
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert calls == [], "health check triggered a model load; it must not block on torch"

@@ -54,9 +54,12 @@ from src.dataset import (
     DatasetError,
     infer_attack_type,
 )
+from src.constants import TARGET_SAMPLES_PER_CLASS as _TARGET_SAMPLES_PER_CLASS
 from src.engine import CLASS_IMBALANCE_TOLERANCE
 
-TARGET_SAMPLES_PER_CLASS = 40  # DATASET_STRATEGY.md section 4 project target (30 is the assignment floor)
+# Re-exported from src/constants.py so the web layer can read the same
+# target without importing this module (which pulls in cv2 + torch).
+TARGET_SAMPLES_PER_CLASS = _TARGET_SAMPLES_PER_CLASS
 BLUR_VARIANCE_THRESHOLD = 80.0  # Laplacian variance below this is flagged as possibly blurry
 LOW_VARIANCE_THRESHOLD = 5.0  # pixel intensity std-dev below this is flagged as suspiciously flat/uniform
 DUPLICATE_HAMMING_THRESHOLD = 5  # average-hash Hamming distance <= this is flagged as a likely near-duplicate

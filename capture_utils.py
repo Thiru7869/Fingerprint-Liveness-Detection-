@@ -16,7 +16,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from src.dataset import IMAGE_EXTENSIONS
+# From src/constants.py, not src/dataset.py: identical values, but this
+# module must stay torch-free so the FastAPI process doesn't pay a ~37s
+# torch import at startup just to save a captured image to disk.
+from src.constants import IMAGE_EXTENSIONS
 
 # The unverified-capture staging convention this whole project uses: nothing
 # lands in data/raw/ (what the training pipeline actually reads) until it's

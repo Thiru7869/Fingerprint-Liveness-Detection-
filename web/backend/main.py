@@ -16,6 +16,7 @@ instructions.
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import List
 
@@ -26,14 +27,31 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
 
-from src.inference import InferenceError, predict_image
+# NOTE: src.inference is imported lazily inside _run_prediction(), not here -
+# it pulls in torch (~37s), and importing it at module scope meant uvicorn
+# could not serve even a static page until that finished. See
+# web/backend/inference_service.py's module docstring.
 from web.backend import capture
 from web.backend.inference_service import InferenceService
 from web.backend.uploads import read_upload_as_image
 
 _FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
-app = FastAPI(title="Fingerprint Liveness Detection API", version="1.0.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Start loading the model in the background as soon as the app is serving.
+
+    Non-blocking on purpose: uvicorn finishes startup and begins answering
+    requests immediately, while the expensive torch import happens on a
+    daemon thread. On Render's free tier this is the difference between a
+    cold start that serves the site in ~1s and one that serves nothing for
+    ~40s.
+    """
+    service.start_background_load()
+    yield
+
+
+app = FastAPI(title="Fingerprint Liveness Detection API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -54,6 +72,7 @@ class PredictionResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     model_ready: bool
+    model_state: str
     detail: str
 
 
@@ -64,8 +83,13 @@ class SampleInfo(BaseModel):
 
 
 def _run_prediction(image: Image.Image) -> PredictionResponse:
+    # Blocks on the first call if the background warm-up hasn't finished -
+    # correct behaviour: a prediction genuinely cannot proceed without the model.
+    service.ensure_loaded()
     if not service.is_ready:
         raise HTTPException(status_code=503, detail=service.status_message)
+
+    from src.inference import InferenceError, predict_image
 
     try:
         result = predict_image(
@@ -92,8 +116,21 @@ def health() -> HealthResponse:
     return HealthResponse(
         status="ok" if service.is_ready else "not_ready",
         model_ready=service.is_ready,
+        model_state=service.state,
         detail=service.status_message,
     )
+
+
+@app.post("/api/warmup", response_model=HealthResponse)
+def warmup() -> HealthResponse:
+    """Block until the model is loaded (or has failed), then report status.
+
+    Useful as a post-deploy or pre-demo ping so the first real user request
+    doesn't absorb the cold-start cost, and as a keep-alive target on hosts
+    that spin idle instances down.
+    """
+    service.ensure_loaded()
+    return health()
 
 
 @app.post("/api/predict", response_model=PredictionResponse)

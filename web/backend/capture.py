@@ -21,7 +21,11 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from capture_utils import DEFAULT_STAGING_ROOT, count_captures, save_captured_image
-from verify_dataset import TARGET_SAMPLES_PER_CLASS
+
+# From src/constants.py rather than verify_dataset.py: identical value, but
+# importing verify_dataset here would drag cv2 + torch into the FastAPI
+# process at startup purely to read one integer.
+from src.constants import TARGET_SAMPLES_PER_CLASS
 from web.backend.pairing_sessions import SessionError, SessionStore
 from web.backend.uploads import read_upload_as_image
 
