@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phone Capture — Fingerprint Liveness Detection</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="mobile-capture-page">
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <span class="logomark"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 7c-4.6 0-8.7 2.2-11.3 5.7" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.45"/><path d="M16 10.6c-3.4 0-6.4 1.7-8.3 4.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.62"/><path d="M16 14.2c-2.2 0-4.3 1.1-5.6 3" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/><path d="M16 17.8c-1.1 0-2.2.55-2.8 1.45" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="16" cy="21.4" r="1.35" fill="#fff"/></svg></span>
+        <div>
+          <h1>Phone Capture</h1>
+          <p class="subtitle">Paired with a desktop dataset-capture session.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="mobile-loading" class="tab-panel active mobile-status-card">
+      <span class="spinner" aria-hidden="true"></span>
+      <p class="hint">Checking your capture session…</p>
+    </section>
+
+    <section id="mobile-invalid" class="tab-panel mobile-status-card hidden">
+      <div class="status-icon status-icon--error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </div>
+      <h2>This code is no longer valid</h2>
+      <p class="hint">It may have expired or already been used. Go back to the desktop page and generate a new one.</p>
+    </section>
+
+    <section id="mobile-capture-area" class="tab-panel hidden">
+      <h2 id="mobile-label-heading">Capture</h2>
+
+      <div id="mobile-camera-unavailable" class="notice hidden">
+        <strong>Could not access this device's camera.</strong>
+        <p>Check that you allowed camera access, then reload this page.</p>
+      </div>
+
+      <div id="mobile-capture-stage" class="webcam-area">
+        <div class="webcam-stage">
+          <div class="stage-placeholder" id="mobile-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h1.2l.9-1.4A1.5 1.5 0 0 1 9.4 4h5.2a1.5 1.5 0 0 1 1.3.75L16.8 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><circle cx="12" cy="13" r="3.3"/></svg>
+            <span>Camera preview will appear here</span>
+          </div>
+          <video id="mobile-video" autoplay playsinline muted></video>
+          <canvas id="mobile-overlay"></canvas>
+          <canvas id="mobile-canvas" class="hidden"></canvas>
+        </div>
+        <p id="mobile-instruction" class="webcam-instruction hidden">Place your finger inside the guide</p>
+        <div id="mobile-checklist" class="checklist hidden">
+          <span id="mobile-check-brightness" class="check-item">Lighting</span>
+          <span id="mobile-check-blur" class="check-item">Focus</span>
+          <span id="mobile-check-stability" class="check-item">Steady</span>
+          <span id="mobile-check-centered" class="check-item">Positioned</span>
+        </div>
+        <div id="mobile-progress" class="progress-track hidden">
+          <div id="mobile-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button id="mobile-start-btn" class="primary-button" type="button">Enable Camera</button>
+        <button id="mobile-capture-btn" class="primary-button hidden" type="button">Capture Now</button>
+      </div>
+    </section>
+
+    <section id="mobile-done" class="tab-panel mobile-status-card hidden">
+      <div class="status-icon status-icon--success">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6"/></svg>
+      </div>
+      <h2>Uploaded</h2>
+      <p class="hint">You can close this page and go back to the desktop.</p>
+    </section>
+
+    <div id="loading-indicator" class="loading hidden">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Uploading…</span>
+    </div>
+    <div id="error-banner" class="error hidden" role="alert"></div>
+  </main>
+
+  <script src="/capture-guide.js"></script>
+  <script src="/collect-mobile.js"></script>
+</body>
+</html>

@@ -2,19 +2,6 @@
 
 const API_BASE = "/api";
 
-// ---------- Webcam capture-guide / auto-capture tuning constants ----------
-// These are lightweight, un-tuned heuristic defaults (no camera was available
-// to calibrate against during development) - adjust if real-world testing
-// shows false triggers or a guide that never turns green.
-const ANALYSIS_SIZE = 96; // px, downsampled square region analyzed each tick
-const ANALYSIS_INTERVAL_MS = 200;
-const STABLE_DURATION_MS = 1500; // how long all checks must hold before auto-capture
-const BRIGHTNESS_MIN = 50; // 0-255 grayscale mean
-const BRIGHTNESS_MAX = 210;
-const SHARPNESS_MIN = 4; // mean adjacent-pixel gradient; higher = more in-focus detail
-const STABILITY_MAX_DIFF = 6; // mean abs pixel diff vs previous tick; lower = steadier
-const CONTENT_VARIANCE_MIN = 15; // pixel variance inside the guide; low = likely empty background
-
 const els = {
   healthBanner: document.getElementById("health-banner"),
   modelStatusBadge: document.getElementById("model-status-badge"),
@@ -31,6 +18,7 @@ const els = {
   webcamUnsupported: document.getElementById("webcam-unsupported"),
   webcamSwitchToUpload: document.getElementById("webcam-switch-to-upload"),
   webcamVideo: document.getElementById("webcam-video"),
+  webcamPlaceholder: document.getElementById("webcam-placeholder"),
   webcamOverlay: document.getElementById("webcam-overlay"),
   webcamCanvas: document.getElementById("webcam-canvas"),
   webcamCapturedPreview: document.getElementById("webcam-captured-preview"),
@@ -47,6 +35,7 @@ const els = {
   checkCentered: document.getElementById("check-centered"),
 
   samplesEmpty: document.getElementById("samples-empty"),
+  samplesSkeleton: document.getElementById("samples-skeleton"),
   samplesGallery: document.getElementById("samples-gallery"),
 
   resultCard: document.getElementById("result-card"),
@@ -69,9 +58,26 @@ let samplesLoaded = false;
 // analyzing) | "captured" (showing a captured frame / result).
 let webcamCaptureState = "idle";
 let webcamStream = null;
-let analysisTimer = null;
-let previousGrayFrame = null;
-let consecutiveGoodTicks = 0;
+
+// Quality-heuristic guide overlay + auto-capture, shared with the /collect
+// pages via capture-guide.js (loaded before this script - see index.html).
+// onReady (progress reaches 1) fires captureAndPredict(), same as before
+// this was extracted.
+const captureGuide = new CaptureGuide(
+  {
+    video: els.webcamVideo,
+    overlay: els.webcamOverlay,
+    instruction: els.webcamInstruction,
+    checklist: {
+      brightness: els.checkBrightness,
+      blur: els.checkBlur,
+      stability: els.checkStability,
+      centered: els.checkCentered,
+    },
+    progressFill: els.webcamProgressFill,
+  },
+  () => captureAndPredict()
+);
 
 // ---------- Shared UI helpers ----------
 
@@ -178,9 +184,9 @@ function activateTab(tabName) {
   // so a backgrounded tab doesn't keep auto-capturing; resume seamlessly
   // when the user comes back, without re-requesting camera permission.
   if (leavingWebcam && !enteringWebcam && webcamCaptureState === "live") {
-    stopAnalysisLoop();
+    captureGuide.stop();
   } else if (enteringWebcam && webcamCaptureState === "live" && webcamStream) {
-    startAnalysisLoop();
+    captureGuide.start();
   }
 }
 
@@ -258,7 +264,8 @@ els.webcamStartBtn.addEventListener("click", async () => {
     // Some browsers autoplay muted video without an explicit play() call succeeding as a promise; ignore.
   }
 
-  resizeOverlayCanvas();
+  els.webcamPlaceholder.classList.add("hidden");
+  captureGuide.resizeOverlay();
   els.webcamStartBtn.classList.add("hidden");
   els.webcamCaptureBtn.classList.remove("hidden");
   els.webcamInstruction.classList.remove("hidden");
@@ -268,226 +275,21 @@ els.webcamStartBtn.addEventListener("click", async () => {
   els.webcamVideo.classList.remove("hidden");
 
   webcamCaptureState = "live";
-  startAnalysisLoop();
+  captureGuide.start();
 });
 
 els.webcamSwitchToUpload.addEventListener("click", () => activateTab("upload"));
 
 window.addEventListener("resize", () => {
   if (webcamCaptureState === "live") {
-    resizeOverlayCanvas();
+    captureGuide.resizeOverlay();
   }
 });
-els.webcamVideo.addEventListener("loadedmetadata", resizeOverlayCanvas);
-
-function resizeOverlayCanvas() {
-  const canvas = els.webcamOverlay;
-  const video = els.webcamVideo;
-  canvas.width = video.clientWidth || video.videoWidth || 480;
-  canvas.height = video.clientHeight || video.videoHeight || 360;
-}
-
-/** Proportional guide rectangle (a centered, fingertip-shaped area) in the given width/height space. */
-function getGuideRect(width, height) {
-  const w = width * 0.34;
-  const h = height * 0.52;
-  return { x: (width - w) / 2, y: (height - h) / 2, w, h };
-}
-
-function roundRectPath(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
-function guideColorForProgress(progress) {
-  if (progress >= 1) return "#16a34a"; // green - about to capture
-  if (progress > 0.3) return "#d97706"; // amber - partially stable
-  return "rgba(255,255,255,0.85)"; // neutral - waiting
-}
-
-function drawOverlay(progress) {
-  const canvas = els.webcamOverlay;
-  if (!canvas.width || !canvas.height) {
-    return;
-  }
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // Subtle rule-of-thirds alignment grid.
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
-  ctx.lineWidth = 1;
-  for (let i = 1; i < 3; i++) {
-    const x = (canvas.width / 3) * i;
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, canvas.height);
-    ctx.stroke();
-    const y = (canvas.height / 3) * i;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(canvas.width, y);
-    ctx.stroke();
-  }
-
-  // Centered fingertip capture guide.
-  const rect = getGuideRect(canvas.width, canvas.height);
-  ctx.strokeStyle = guideColorForProgress(progress);
-  ctx.lineWidth = 3;
-  roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, rect.w / 2);
-  ctx.stroke();
-}
-
-// ---------- Lightweight client-side frame-quality heuristics ----------
-// Pure Canvas 2D pixel analysis - no external CV/ML library, and entirely
-// separate from the PAD model itself. These only gate *when* a frame is
-// auto-captured; the actual LIVE/SPOOF decision always comes from the
-// backend's predict_image() (src/inference.py), never from this code.
-
-const analysisCanvas = document.createElement("canvas");
-analysisCanvas.width = ANALYSIS_SIZE;
-analysisCanvas.height = ANALYSIS_SIZE;
-const analysisCtx = analysisCanvas.getContext("2d", { willReadFrequently: true });
-
-function toGrayscale(imageData) {
-  const { data } = imageData;
-  const gray = new Float32Array(data.length / 4);
-  for (let i = 0, j = 0; i < data.length; i += 4, j++) {
-    gray[j] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-  }
-  return gray;
-}
-
-function mean(values) {
-  let total = 0;
-  for (let i = 0; i < values.length; i++) total += values[i];
-  return total / values.length;
-}
-
-function computeSharpness(gray, size) {
-  let total = 0;
-  let count = 0;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size - 1; x++) {
-      const idx = y * size + x;
-      total += Math.abs(gray[idx] - gray[idx + 1]);
-      count++;
-    }
-  }
-  return total / count;
-}
-
-function computeVariance(gray, meanValue) {
-  let sumSq = 0;
-  for (let i = 0; i < gray.length; i++) {
-    const d = gray[i] - meanValue;
-    sumSq += d * d;
-  }
-  return sumSq / gray.length;
-}
-
-function meanAbsDiff(a, b) {
-  let total = 0;
-  for (let i = 0; i < a.length; i++) total += Math.abs(a[i] - b[i]);
-  return total / a.length;
-}
-
-/** Analyze the guide region of the current video frame; returns null if the video isn't ready yet. */
-function analyzeFrame() {
-  const video = els.webcamVideo;
-  if (!video.videoWidth || !video.videoHeight) {
-    return null;
-  }
-  const rect = getGuideRect(video.videoWidth, video.videoHeight);
-  analysisCtx.drawImage(video, rect.x, rect.y, rect.w, rect.h, 0, 0, ANALYSIS_SIZE, ANALYSIS_SIZE);
-  const imageData = analysisCtx.getImageData(0, 0, ANALYSIS_SIZE, ANALYSIS_SIZE);
-  const gray = toGrayscale(imageData);
-
-  const brightness = mean(gray);
-  const sharpness = computeSharpness(gray, ANALYSIS_SIZE);
-  const variance = computeVariance(gray, brightness);
-  const stability = previousGrayFrame ? meanAbsDiff(gray, previousGrayFrame) : Infinity;
-  previousGrayFrame = gray;
-
-  return { brightness, sharpness, variance, stability };
-}
-
-function evaluateChecks(metrics) {
-  return {
-    brightness: metrics.brightness >= BRIGHTNESS_MIN && metrics.brightness <= BRIGHTNESS_MAX,
-    blur: metrics.sharpness >= SHARPNESS_MIN,
-    stability: metrics.stability <= STABILITY_MAX_DIFF,
-    centered: metrics.variance >= CONTENT_VARIANCE_MIN,
-  };
-}
-
-function updateChecklistUI(checks) {
-  els.checkBrightness.classList.toggle("check-ok", checks.brightness);
-  els.checkBlur.classList.toggle("check-ok", checks.blur);
-  els.checkStability.classList.toggle("check-ok", checks.stability);
-  els.checkCentered.classList.toggle("check-ok", checks.centered);
-}
-
-function updateInstructionText(checks, metrics) {
-  if (!checks.brightness) {
-    els.webcamInstruction.textContent =
-      metrics.brightness < BRIGHTNESS_MIN ? "Move to a brighter area" : "Reduce glare or brightness";
-  } else if (!checks.blur) {
-    els.webcamInstruction.textContent = "Hold the camera steady and in focus";
-  } else if (!checks.stability) {
-    els.webcamInstruction.textContent = "Hold still…";
-  } else if (!checks.centered) {
-    els.webcamInstruction.textContent = "Place your finger inside the guide";
-  } else {
-    els.webcamInstruction.textContent = "Perfect — capturing…";
-  }
-}
-
-function startAnalysisLoop() {
-  consecutiveGoodTicks = 0;
-  previousGrayFrame = null;
-  stopAnalysisLoop();
-  analysisTimer = setInterval(analysisTick, ANALYSIS_INTERVAL_MS);
-}
-
-function stopAnalysisLoop() {
-  if (analysisTimer) {
-    clearInterval(analysisTimer);
-    analysisTimer = null;
-  }
-}
-
-function analysisTick() {
-  const metrics = analyzeFrame();
-  if (!metrics) {
-    return;
-  }
-
-  const checks = evaluateChecks(metrics);
-  updateChecklistUI(checks);
-  updateInstructionText(checks, metrics);
-
-  const allGood = checks.brightness && checks.blur && checks.stability && checks.centered;
-  consecutiveGoodTicks = allGood ? consecutiveGoodTicks + 1 : 0;
-
-  const progress = Math.min(1, (consecutiveGoodTicks * ANALYSIS_INTERVAL_MS) / STABLE_DURATION_MS);
-  els.webcamProgressFill.style.width = progress * 100 + "%";
-  drawOverlay(progress);
-
-  if (progress >= 1) {
-    stopAnalysisLoop();
-    captureAndPredict();
-  }
-}
+els.webcamVideo.addEventListener("loadedmetadata", () => captureGuide.resizeOverlay());
 
 els.webcamCaptureBtn.addEventListener("click", () => {
   // Manual override: capture immediately regardless of the auto-capture stability check.
-  stopAnalysisLoop();
+  captureGuide.stop();
   captureAndPredict();
 });
 
@@ -502,7 +304,7 @@ els.webcamRetakeBtn.addEventListener("click", () => {
   els.webcamCaptureBtn.classList.remove("hidden");
   els.webcamRetakeBtn.classList.add("hidden");
   webcamCaptureState = "live";
-  startAnalysisLoop();
+  captureGuide.start();
 });
 
 async function captureAndPredict() {
@@ -517,7 +319,7 @@ async function captureAndPredict() {
     if (!blob) {
       showError("Could not capture a frame from the webcam.");
       webcamCaptureState = "live";
-      startAnalysisLoop();
+      captureGuide.start();
       return;
     }
 
@@ -542,12 +344,15 @@ async function captureAndPredict() {
 
 async function loadSamples() {
   samplesLoaded = true;
+  els.samplesSkeleton.classList.remove("hidden");
   try {
     const response = await fetch(`${API_BASE}/samples`);
     const samples = await response.json();
     renderSamples(samples);
   } catch (_err) {
     showError("Could not load sample images from the backend.");
+  } finally {
+    els.samplesSkeleton.classList.add("hidden");
   }
 }
 
@@ -619,3 +424,10 @@ async function submitPrediction(formData) {
 // ---------- Init ----------
 
 checkHealth();
+
+// Supports cross-page links like navbar's "Try Sample" (index.html#tab-samples).
+if (window.location.hash === "#tab-samples") {
+  activateTab("samples");
+} else if (window.location.hash === "#tab-webcam") {
+  activateTab("webcam");
+}

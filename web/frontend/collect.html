@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dataset Capture — Fingerprint Liveness Detection</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <span class="logomark"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 7c-4.6 0-8.7 2.2-11.3 5.7" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.45"/><path d="M16 10.6c-3.4 0-6.4 1.7-8.3 4.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.62"/><path d="M16 14.2c-2.2 0-4.3 1.1-5.6 3" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/><path d="M16 17.8c-1.1 0-2.2.55-2.8 1.45" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="16" cy="21.4" r="1.35" fill="#fff"/></svg></span>
+        <div>
+          <h1>Dataset Capture</h1>
+          <p class="subtitle">Collect LIVE / SPOOF images for the PAD training pipeline.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="overview-card">
+      <h2>How it works</h2>
+      <p class="hint">
+        This page uses <strong>whatever camera is on the device you're viewing it on</strong> — no phone required.
+        Prefer a phone's camera instead? Switch to "Capture with Phone" any time; it's an optional convenience,
+        not the default.
+      </p>
+      <p class="hint">
+        Captures save to <code>data/raw_staging/</code> for review with <code>verify_dataset.py</code> before
+        they ever reach the training pipeline — nothing here touches <code>data/raw/</code> directly.
+      </p>
+    </section>
+
+    <section class="overview-card">
+      <h2>Dataset Progress</h2>
+      <div id="progress-skeleton" class="progress-stats">
+        <div class="progress-stat skeleton-block"></div>
+        <div class="progress-stat skeleton-block"></div>
+        <div class="progress-stat skeleton-block"></div>
+      </div>
+      <div id="progress-stats" class="progress-stats hidden">
+        <div class="progress-stat">
+          <div class="progress-stat-head"><span>LIVE</span><span id="progress-live-count">0 / 40</span></div>
+          <div class="progress-track"><div id="progress-live-fill" class="progress-fill"></div></div>
+        </div>
+        <div class="progress-stat">
+          <div class="progress-stat-head"><span>PRINT</span><span id="progress-print-count">0 / 20</span></div>
+          <div class="progress-track"><div id="progress-print-fill" class="progress-fill progress-fill--spoof"></div></div>
+        </div>
+        <div class="progress-stat">
+          <div class="progress-stat-head"><span>SCREEN</span><span id="progress-screen-count">0 / 20</span></div>
+          <div class="progress-track"><div id="progress-screen-fill" class="progress-fill progress-fill--spoof"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel active">
+      <h2>What are you capturing?</h2>
+      <div class="label-picker" id="label-picker">
+        <label class="label-option selected">
+          <input type="radio" name="label" value="live" checked />
+          Live finger
+        </label>
+        <label class="label-option">
+          <input type="radio" name="label" value="spoof_print" />
+          Spoof — printed photo
+        </label>
+        <label class="label-option">
+          <input type="radio" name="label" value="spoof_screen" />
+          Spoof — screen replay
+        </label>
+      </div>
+
+      <p class="workflow-label">Capture method</p>
+      <div class="workflow-toggle" id="workflow-toggle" role="tablist" aria-label="Capture workflow">
+        <button class="workflow-tab active" id="workflow-tab-device" type="button" role="tab" aria-selected="true">
+          <span class="workflow-tab-title">📷 This Device's Camera</span>
+          <span class="workflow-tab-subtitle">Default</span>
+        </button>
+        <button class="workflow-tab" id="workflow-tab-phone" type="button" role="tab" aria-selected="false">
+          <span class="workflow-tab-title">📱 Capture with Phone</span>
+          <span class="workflow-tab-subtitle">Optional · via QR</span>
+        </button>
+      </div>
+
+      <p id="auto-switch-note" class="workflow-auto-switch-note hidden">
+        No camera was detected on this device, so phone capture is shown instead.
+      </p>
+
+      <div id="workflow-panel-device" class="workflow-panel active">
+        <div id="camera-unavailable" class="notice hidden">
+          <strong>Could not access a camera on this device.</strong>
+          <p>Check camera permissions, or switch to "Capture with Phone" above.</p>
+        </div>
+
+        <div id="local-capture-area" class="webcam-area">
+          <div class="webcam-stage">
+            <div class="stage-placeholder" id="local-placeholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h1.2l.9-1.4A1.5 1.5 0 0 1 9.4 4h5.2a1.5 1.5 0 0 1 1.3.75L16.8 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><circle cx="12" cy="13" r="3.3"/></svg>
+              <span>Camera preview will appear here</span>
+            </div>
+            <video id="local-video" autoplay playsinline muted></video>
+            <canvas id="local-overlay"></canvas>
+            <canvas id="local-canvas" class="hidden"></canvas>
+          </div>
+          <p id="local-instruction" class="webcam-instruction hidden">Place your finger inside the guide</p>
+          <div id="local-checklist" class="checklist hidden">
+            <span id="local-check-brightness" class="check-item">Lighting</span>
+            <span id="local-check-blur" class="check-item">Focus</span>
+            <span id="local-check-stability" class="check-item">Steady</span>
+            <span id="local-check-centered" class="check-item">Positioned</span>
+          </div>
+          <div id="local-progress" class="progress-track hidden">
+            <div id="local-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button id="local-start-btn" class="primary-button" type="button">Enable Camera</button>
+          <button id="local-capture-btn" class="primary-button hidden" type="button">Capture Now</button>
+        </div>
+
+        <p id="local-count" class="capture-count hidden">0 saved this session</p>
+      </div>
+
+      <div id="workflow-panel-phone" class="workflow-panel">
+        <div id="qr-area" class="qr-box hidden">
+          <img id="qr-image" alt="QR code — scan with your phone's camera" />
+          <p class="hint">Scan with your phone's camera to open the capture page there.</p>
+          <p id="session-status" class="session-status">Waiting for your phone…</p>
+        </div>
+        <div id="phone-unavailable" class="notice hidden"></div>
+        <p id="phone-count" class="capture-count hidden">0 saved this session</p>
+      </div>
+    </section>
+
+    <div id="loading-indicator" class="loading hidden">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Saving…</span>
+    </div>
+    <div id="error-banner" class="error hidden" role="alert"></div>
+
+    <section class="info-grid">
+      <div class="overview-card">
+        <h2>Device Compatibility</h2>
+        <dl class="device-info-list">
+          <div class="device-info-row"><dt>Camera API</dt><dd id="device-info-camera-api">Checking…</dd></div>
+          <div class="device-info-row"><dt>Cameras found</dt><dd id="device-info-camera-count">Checking…</dd></div>
+          <div class="device-info-row"><dt>Device type</dt><dd id="device-info-device-type">—</dd></div>
+          <div class="device-info-row"><dt>Screen resolution</dt><dd id="device-info-resolution">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="overview-card">
+        <h2>Capture Tips</h2>
+        <ul class="tips-list">
+          <li>Use even lighting — avoid strong shadows falling across the fingertip.</li>
+          <li>Vary angle, distance, and background between shots for a more diverse dataset.</li>
+          <li>Hold steady — the guide auto-captures once focus and framing hold for about 1.5s.</li>
+          <li>For spoof shots, don't hide print/screen glare — it's a real cue the model needs to learn.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <button id="shortcuts-btn" class="shortcuts-fab" type="button" aria-haspopup="dialog" aria-label="Keyboard shortcuts">?</button>
+
+  <div id="shortcuts-dialog" class="dialog-overlay hidden">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+      <div class="dialog-header">
+        <h2 id="shortcuts-title">Keyboard Shortcuts</h2>
+        <button id="shortcuts-close-btn" class="link-button" type="button" aria-label="Close">✕</button>
+      </div>
+      <dl class="shortcuts-list">
+        <div class="shortcut-row"><dt><kbd>Space</kbd> / <kbd>C</kbd></dt><dd>Capture now (This Device tab)</dd></div>
+        <div class="shortcut-row"><dt><kbd>1</kbd></dt><dd>Switch to Live finger</dd></div>
+        <div class="shortcut-row"><dt><kbd>2</kbd></dt><dd>Switch to Spoof — printed photo</dd></div>
+        <div class="shortcut-row"><dt><kbd>3</kbd></dt><dd>Switch to Spoof — screen replay</dd></div>
+        <div class="shortcut-row"><dt><kbd>?</kbd></dt><dd>Show this dialog</dd></div>
+        <div class="shortcut-row"><dt><kbd>Esc</kbd></dt><dd>Close this dialog</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div id="footer-root"></div>
+
+  <script src="/partials.js"></script>
+  <script src="/capture-guide.js"></script>
+  <script src="/collect.js"></script>
+</body>
+</html>

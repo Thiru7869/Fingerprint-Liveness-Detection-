@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About — Fingerprint Liveness Detection</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <span class="logomark logomark--lg"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 7c-4.6 0-8.7 2.2-11.3 5.7" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.45"/><path d="M16 10.6c-3.4 0-6.4 1.7-8.3 4.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.62"/><path d="M16 14.2c-2.2 0-4.3 1.1-5.6 3" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/><path d="M16 17.8c-1.1 0-2.2.55-2.8 1.45" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="16" cy="21.4" r="1.35" fill="#fff"/></svg></span>
+      <h1 class="hero-title">About This Project</h1>
+      <p class="hero-subtitle">
+        A from-scratch Presentation Attack Detection (PAD) module for fingerprint liveness,
+        built as the YellowSense Technical Assessment (Assignment 3 — FP-02 Basic Liveness).
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <section class="about-section">
+      <h2>Project Overview</h2>
+      <p>
+        This project trains and serves a binary classifier that decides whether a captured fingerprint image
+        comes from a real, live finger or a spoofed artifact. It covers the full pipeline end to end: dataset
+        collection tooling (webcam and QR phone-handoff), dataset verification, transfer-learning training,
+        threshold calibration, evaluation, CLI inference, a real-time webcam demo, and a FastAPI web layer —
+        all driven by one YAML config file.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>Why Liveness Detection Matters</h2>
+      <p>
+        Fingerprint matching alone cannot tell a real finger from a good copy of one. Without a liveness gate,
+        anyone holding a printed photo of someone's fingerprint — or simply displaying it on a phone screen —
+        could successfully authenticate as that person. A PAD module is the security check that runs
+        <strong>before</strong> matching: reject the obviously fake input first, so the matching stage only ever
+        sees a plausible real fingertip.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>Features</h2>
+      <div class="feature-grid feature-grid--about">
+        <div class="feature-card">
+          <h3>Transfer-Learned PAD Model</h3>
+          <p>MobileNetV3-Small fine-tuned end to end, not just a linear probe on frozen features.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Calibrated Threshold</h3>
+          <p>Never a default 0.5 cutoff — the operating point is swept and fixed at BPCER ≤ 3% on held-out validation data.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Device-Native Capture</h3>
+          <p>Collects LIVE/SPOOF images from whichever camera the page is opened on, with an optional QR phone hand-off.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Automated Dataset Verification</h3>
+          <p>Blur, duplicate, resolution, naming, and class-balance checks run before any image reaches training.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="about-section">
+      <h2>Technology Stack</h2>
+      <div class="tech-badges">
+        <span class="tech-badge">PyTorch</span>
+        <span class="tech-badge">torchvision</span>
+        <span class="tech-badge">MobileNetV3-Small</span>
+        <span class="tech-badge">OpenCV</span>
+        <span class="tech-badge">Pillow</span>
+        <span class="tech-badge">scikit-learn</span>
+        <span class="tech-badge">NumPy</span>
+        <span class="tech-badge">Matplotlib</span>
+        <span class="tech-badge">FastAPI</span>
+        <span class="tech-badge">Vanilla JS / HTML / CSS</span>
+        <span class="tech-badge">pytest</span>
+        <span class="tech-badge">PyYAML</span>
+      </div>
+    </section>
+
+    <section class="about-section">
+      <h2>Architecture Overview</h2>
+      <ul class="arch-list">
+        <li><strong>src/</strong> — the ML pipeline itself: config loading &amp; validation, dataset discovery/splitting, preprocessing &amp; augmentation, model construction &amp; checkpointing, the training loop, metrics (APCER/BPCER/EER/AUC — one implementation, reused everywhere), threshold calibration, single-image inference, and plotting.</li>
+        <li><strong>CLI entry points</strong> — <code>liveness_train.py</code>, <code>liveness_eval.py</code>, <code>liveness_infer.py</code>, <code>webcam_demo.py</code>: thin orchestration only, no business logic of their own.</li>
+        <li><strong>Data-collection tooling</strong> — <code>capture_dataset.py</code> (native webcam CLI) and <code>verify_dataset.py</code> (pre-training quality gate), sharing naming/save logic via <code>capture_utils.py</code>.</li>
+        <li><strong>web/</strong> — a FastAPI backend that wraps the same <code>src/inference.py</code> functions the CLI uses (no duplicated scoring logic), serving both the prediction demo and the device-native/QR dataset-capture pages you're using right now.</li>
+      </ul>
+    </section>
+
+    <section class="about-section">
+      <h2>Dataset Strategy</h2>
+      <div class="feature-grid feature-grid--about">
+        <div class="feature-card">
+          <div class="feature-card-icon feature-card-icon--live">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4-3-7-6.5-7-10.5A5 5 0 0 1 12 5a5 5 0 0 1 7 5.5c0 4-3 7.5-7 10.5Z"/></svg>
+          </div>
+          <h3>LIVE — 40 target</h3>
+          <p>Real fingertip photos captured directly by camera, varied in angle, lighting, distance, and background.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-icon feature-card-icon--print">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg>
+          </div>
+          <h3>PRINT — 20 target</h3>
+          <p>A fingertip photo printed on paper, then re-photographed — the printed-photo attack.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card-icon feature-card-icon--screen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          </div>
+          <h3>SCREEN — 20 target</h3>
+          <p>A fingertip photo displayed on a screen, then re-photographed — the screen-replay attack.</p>
+        </div>
+      </div>
+      <p class="hint hint--spaced">
+        Split 70% train / 15% validation / 15% test, stratified by both class and attack sub-type so no split is
+        accidentally dominated by one attack, and persisted to a manifest so re-running training never reshuffles
+        which images are test data. Real captures stage in <code>data/raw_staging/</code>, get checked by
+        <code>verify_dataset.py</code>, then move into <code>data/raw/</code> — nothing untrusted reaches training directly.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>Training Pipeline Overview</h2>
+      <p>
+        MobileNetV3-Small, ImageNet-pretrained, fully fine-tuned (not a frozen-feature linear probe) — trained for
+        a minimum of 20 epochs with Adam at a fixed learning rate of 0.001, per the assignment's own requirement.
+        Layered on top: light weight decay and label smoothing for a small real dataset, an automatic class-weight
+        safety net that only activates if a real collection lands off-balance, and train-only augmentation
+        (rotation, brightness/contrast jitter, flip, crop, mild sensor noise) deliberately chosen to preserve the
+        ridge/print-dot/screen-moiré texture cues the model actually needs to learn.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>Verification &amp; Evaluation Pipeline Overview</h2>
+      <p>
+        Before training, <code>verify_dataset.py</code> checks every image for blur (Laplacian variance),
+        near-duplicates (perceptual hashing), correct naming/attack-type labeling, resolution, and class balance —
+        reusing the exact naming rules the training pipeline itself enforces, so nothing can pass verification and
+        then fail training. After training, the threshold is calibrated on the validation split only (never the
+        test split) by sweeping 0.00–1.00 and selecting the point where BPCER ≤ 3%; APCER, EER, AUC, a
+        per-attack-type breakdown, and bootstrap confidence intervals are then reported on the held-out test set.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>Security &amp; Privacy Notes</h2>
+      <ul class="arch-list">
+        <li>No fabricated, synthetic, downloaded, or AI-generated fingerprint images are ever used — only images captured by the project author, or nothing at all (the sample gallery ships empty rather than borrow an unlicensed dataset).</li>
+        <li><code>data/</code> is fully git-ignored — real and staged captures never enter version control.</li>
+        <li>QR phone-handoff sessions use unguessable tokens, a short TTL, and single-use consumption; uploads are validated for content-type and size.</li>
+        <li>The prediction and capture endpoints never accept a client-supplied filesystem path — only a fixed label enum, computed to a destination server-side.</li>
+      </ul>
+    </section>
+
+    <section class="about-section">
+      <h2>Future Improvements</h2>
+      <ul class="arch-list">
+        <li>3D mold and latex-finger presentation attacks are not covered by this dataset's two attack types (print, screen).</li>
+        <li>The dataset is single/few-subject by construction — no claim of cross-subject or demographic generalization is made.</li>
+        <li>Phone/webcam contactless capture differs from contact-scanner fingerprint hardware used in production biometric systems.</li>
+        <li>A larger, multi-subject dataset and a real (non-demo) deployment target would be the next steps beyond this assessment's scope.</li>
+      </ul>
+    </section>
+
+    <section class="about-section about-credits">
+      <h2>Credits</h2>
+      <p>
+        Built for the YellowSense Technologies Technical Assessment (Assignment 3), with the ML pipeline,
+        data-collection tooling, and web layer developed collaboratively with Claude Code.
+      </p>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="/partials.js"></script>
+</body>
+</html>

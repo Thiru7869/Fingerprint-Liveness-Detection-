@@ -4,24 +4,64 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fingerprint Liveness Detection</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header>
-    <div class="header-top">
-      <div>
-        <h1>Fingerprint Liveness Detection</h1>
-        <p class="subtitle">Presentation Attack Detection (PAD) demo — YellowSense Technical Assessment</p>
-      </div>
-      <div id="model-status-badge" class="status-badge status-badge--checking">
+  <div id="navbar-root"></div>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div id="model-status-badge" class="status-badge status-badge--checking hero-status">
         <span class="status-dot"></span>
         <span id="model-status-text">Checking model status…</span>
+      </div>
+      <span class="logomark logomark--lg"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 7c-4.6 0-8.7 2.2-11.3 5.7" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.45"/><path d="M16 10.6c-3.4 0-6.4 1.7-8.3 4.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.62"/><path d="M16 14.2c-2.2 0-4.3 1.1-5.6 3" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/><path d="M16 17.8c-1.1 0-2.2.55-2.8 1.45" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="16" cy="21.4" r="1.35" fill="#fff"/></svg></span>
+      <h1 class="hero-title">Fingerprint Liveness Detection</h1>
+      <p class="hero-subtitle">
+        A Presentation Attack Detection (PAD) module that tells a real fingertip apart from a printed
+        photo or a screen replay — before it ever reaches biometric matching.
+      </p>
+      <div class="hero-cta">
+        <a href="#tabs" class="primary-button">Try It Now</a>
+        <a href="/about.html" class="secondary-button">How It Works</a>
       </div>
     </div>
     <div id="health-banner" class="banner hidden"></div>
   </header>
 
   <main>
+    <section class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon feature-card-icon--live">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4-3-7-6.5-7-10.5A5 5 0 0 1 12 5a5 5 0 0 1 7 5.5c0 4-3 7.5-7 10.5Z"/><circle cx="12" cy="10.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <h3>Live Detection</h3>
+        <p>Confirms a real, live fingertip is present using the trained MobileNetV3-Small PAD model — never a fixed 0.5 threshold.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon feature-card-icon--print">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg>
+        </div>
+        <h3>Print Attack Detection</h3>
+        <p>Flags a printed-photo fingerprint re-photographed in front of the camera — one of the two attack types this project targets.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon feature-card-icon--screen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </div>
+        <h3>Screen Replay Detection</h3>
+        <p>Catches a fingertip photo displayed on a phone or screen and re-captured — the second targeted attack type.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon feature-card-icon--verify">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+        </div>
+        <h3>Dataset Verification</h3>
+        <p>Every collected image is checked for blur, duplicates, resolution, and correct labeling before it ever reaches training.</p>
+      </div>
+    </section>
+
     <section class="overview-card">
       <h2>How it works</h2>
       <ol class="how-it-works">
@@ -63,6 +103,10 @@
 
       <div id="webcam-area" class="webcam-area">
         <div class="webcam-stage">
+          <div class="stage-placeholder" id="webcam-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h1.2l.9-1.4A1.5 1.5 0 0 1 9.4 4h5.2a1.5 1.5 0 0 1 1.3.75L16.8 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><circle cx="12" cy="13" r="3.3"/></svg>
+            <span>Camera preview will appear here</span>
+          </div>
           <video id="webcam-video" autoplay playsinline muted></video>
           <canvas id="webcam-overlay"></canvas>
           <canvas id="webcam-canvas" class="hidden"></canvas>
@@ -90,15 +134,23 @@
     <section id="tab-samples" class="tab-panel">
       <h2>Try Sample Images</h2>
       <p class="hint">Bundled example images for demonstration only — never used for training.</p>
-      <div id="samples-empty" class="notice hidden">
-        <strong>No sample images have been configured.</strong>
+      <div id="samples-empty" class="empty-state hidden">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5-9 9"/></svg>
+        </div>
+        <h3>No sample images yet — by design</h3>
         <p>
-          To add your own: place real images you have the rights to under
-          <code>web/samples/</code>, named <code>live_1.jpg</code>,
-          <code>spoof_1.jpg</code>, etc. (any number, <code>.jpg</code>/<code>.jpeg</code>/<code>.png</code>).
-          They'll appear here automatically — see <code>web/samples/README.md</code> for the full naming
-          convention and why no fingerprint images ship with this project by default.
+          No dataset exists that's both a real photographic fingerprint and licensed for redistribution
+          (see <code>web/samples/README.md</code>), so this gallery ships empty rather than borrow one
+          without the rights to. To add your own real, rights-cleared images, place them under
+          <code>web/samples/</code> named <code>live_1.jpg</code>, <code>spoof_1.jpg</code>, etc. — they'll
+          appear here automatically, no code changes needed.
         </p>
+      </div>
+      <div id="samples-skeleton" class="skeleton-gallery hidden">
+        <div class="skeleton-block skeleton-card"></div>
+        <div class="skeleton-block skeleton-card"></div>
+        <div class="skeleton-block skeleton-card"></div>
       </div>
       <div id="samples-gallery" class="gallery"></div>
     </section>
@@ -137,10 +189,10 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <footer>
-    <p>Fingerprint Liveness Detection (PAD Module) — CLI-first ML pipeline, this page is a thin demo layer on top of it.</p>
-  </footer>
+  <div id="footer-root"></div>
 
+  <script src="/partials.js"></script>
+  <script src="/capture-guide.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
