@@ -75,6 +75,10 @@ class PredictionResponse(BaseModel):
     confidence: float
     score: float
     inference_time_ms: float
+    # Set when the input was a generated demo tile. Callers must not read such
+    # a result as evidence of biometric accuracy; it only shows the pipeline
+    # runs end to end.
+    synthetic_input: bool = False
 
 
 class HealthResponse(BaseModel):
@@ -89,6 +93,10 @@ class SampleInfo(BaseModel):
     id: str
     label_hint: str
     filename: str
+    # True for the generated tiles in web/demo_samples/. The client uses this
+    # to label the result as illustrative - a score on a procedural texture is
+    # a real number about a fake input, and saying so is the whole point.
+    synthetic: bool = False
 
 
 def _run_prediction(image: Image.Image, source: str = "upload") -> PredictionResponse:
@@ -188,7 +196,11 @@ async def predict_endpoint(file: UploadFile = File(...)) -> PredictionResponse:
 
 @app.get("/api/samples", response_model=List[SampleInfo])
 def list_samples() -> List[SampleInfo]:
-    """List bundled demo images (empty until real fingerprint samples are added - see web/samples/README.md)."""
+    """List gallery tiles: real samples from web/samples/ first, then synthetic demos.
+
+    Real rights-cleared images dropped into web/samples/ appear automatically
+    and sort ahead of the generated tiles - no code change needed.
+    """
     return [SampleInfo(**sample) for sample in service.list_samples()]
 
 
@@ -200,7 +212,9 @@ def predict_sample(sample_id: str) -> PredictionResponse:
         raise HTTPException(status_code=404, detail=f"Unknown sample id '{sample_id}'.")
     with Image.open(sample_path) as image:
         image.load()
-        return _run_prediction(image, source="sample")
+        result = _run_prediction(image, source="sample")
+    result.synthetic_input = service.is_synthetic_sample(sample_id)
+    return result
 
 
 @app.get("/api/samples/{sample_id}/image")

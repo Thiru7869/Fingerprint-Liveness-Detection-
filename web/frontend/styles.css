@@ -916,6 +916,48 @@ code {
   font-size: var(--text-sm);
 }
 
+/* Icon variants. The icon is decorative (aria-hidden) - the text carries the
+   meaning, so these never rely on colour alone to communicate severity. */
+
+.notice--info,
+.notice--warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  border-style: solid;
+}
+
+.notice--info svg,
+.notice--warn svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.notice--info p,
+.notice--warn p {
+  margin: 0;
+}
+
+.notice--info {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.notice--info svg {
+  color: var(--accent);
+}
+
+.notice--warn {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.notice--warn svg {
+  color: var(--warn);
+}
+
 /* ============================================================
    Sample gallery
    ============================================================ */
@@ -949,6 +991,28 @@ code {
   border-radius: var(--radius-sm);
   margin-bottom: var(--space-2);
   background: var(--surface-sunken);
+}
+
+/* Generated demo tiles. Marked on the tile itself so the distinction survives
+   a user who scrolls straight past the section note. */
+
+.sample-card--synthetic {
+  border-style: dashed;
+}
+
+.sample-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid var(--warn);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: middle;
 }
 
 .sample-card .sample-label {

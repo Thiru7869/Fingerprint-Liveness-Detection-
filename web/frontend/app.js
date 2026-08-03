@@ -37,6 +37,8 @@ const els = {
   samplesEmpty: document.getElementById("samples-empty"),
   samplesSkeleton: document.getElementById("samples-skeleton"),
   samplesGallery: document.getElementById("samples-gallery"),
+  samplesSyntheticNote: document.getElementById("samples-synthetic-note"),
+  resultSyntheticNote: document.getElementById("result-synthetic-note"),
 
   resultCard: document.getElementById("result-card"),
   resultDismissBtn: document.getElementById("result-dismiss-btn"),
@@ -132,6 +134,11 @@ function renderResult(data) {
 
   els.resultScore.textContent = data.score.toFixed(4);
   els.resultLatency.textContent = data.inference_time_ms.toFixed(2) + " ms";
+
+  // A score on a generated tile is a real number about a fake input. Say so
+  // next to the number rather than only in the gallery's section note.
+  els.resultSyntheticNote.classList.toggle("hidden", !data.synthetic_input);
+
   els.resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
   showToast("Prediction complete");
 }
@@ -387,9 +394,14 @@ function renderSamples(samples) {
   els.samplesGallery.innerHTML = "";
   if (!samples || samples.length === 0) {
     els.samplesEmpty.classList.remove("hidden");
+    els.samplesSyntheticNote.classList.add("hidden");
     return;
   }
   els.samplesEmpty.classList.add("hidden");
+  els.samplesSyntheticNote.classList.toggle(
+    "hidden",
+    !samples.some((sample) => sample.synthetic)
+  );
 
   samples.forEach((sample) => {
     const card = document.createElement("div");
@@ -407,6 +419,17 @@ function renderSamples(samples) {
     const label = document.createElement("div");
     label.className = "sample-label";
     label.textContent = `Sample ${sample.label_hint}`;
+
+    if (sample.synthetic) {
+      // Labelled on the tile itself, not only in the section note - a user who
+      // scrolls straight to the grid still has to see it.
+      const tag = document.createElement("span");
+      tag.className = "sample-tag";
+      tag.textContent = "Demo";
+      tag.title = "Procedurally generated illustration, not a real fingerprint";
+      label.appendChild(tag);
+      card.classList.add("sample-card--synthetic");
+    }
 
     const button = document.createElement("button");
     button.className = "primary-button";

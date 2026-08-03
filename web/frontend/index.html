@@ -192,18 +192,29 @@
 
     <section id="tab-samples" class="tab-panel">
       <h2>Try Sample Images</h2>
-      <p class="hint">Bundled example images for demonstration only — never used for training.</p>
+      <p class="hint">Example images for demonstration only — never used for training.</p>
+      <div class="notice notice--info" id="samples-synthetic-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>
+          These tiles are <strong>procedurally generated illustrations</strong>, not photographs of real
+          fingers. They exist to show the three artefact families the model looks for — smooth ridges,
+          halftone print dots, and screen moiré — and to let you exercise the pipeline end to end.
+          <strong>A score on a generated image demonstrates that inference works; it is not evidence of
+          biometric accuracy.</strong>
+          Real rights-cleared photos dropped into <code>web/samples/</code> appear here automatically,
+          ahead of these.
+        </p>
+      </div>
       <div id="samples-empty" class="empty-state hidden">
         <div class="empty-state-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5-9 9"/></svg>
         </div>
-        <h3>No sample images yet — by design</h3>
+        <h3>No sample images found</h3>
         <p>
-          No dataset exists that's both a real photographic fingerprint and licensed for redistribution
-          (see <code>web/samples/README.md</code>), so this gallery ships empty rather than borrow one
-          without the rights to. To add your own real, rights-cleared images, place them under
+          The generated demo tiles are missing. Run <code>python tools/generate_demo_samples.py</code>
+          to recreate them. To add your own real, rights-cleared photographs instead, place them under
           <code>web/samples/</code> named <code>live_1.jpg</code>, <code>spoof_1.jpg</code>, etc. — they'll
-          appear here automatically, no code changes needed.
+          appear here automatically, ahead of the generated tiles, with no code changes needed.
         </p>
       </div>
       <div id="samples-skeleton" class="skeleton-gallery hidden">
@@ -220,6 +231,14 @@
         <button id="result-dismiss-btn" class="link-button" type="button">New Prediction</button>
       </div>
       <div id="result-badge" class="badge"></div>
+      <div id="result-synthetic-note" class="notice notice--warn hidden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+        <p>
+          This score came from a <strong>generated illustration</strong>, not a real fingerprint.
+          It shows the pipeline running end to end — it says nothing about how the model performs
+          on real biometric input.
+        </p>
+      </div>
 
       <div class="confidence-row">
         <div class="confidence-label">

@@ -47,6 +47,17 @@ _DEFAULT_CONFIG_PATH = "configs/config.yaml"
 _SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
 _SAMPLE_NAME_PATTERN = re.compile(r"^(live|spoof)_(\d+)\.(jpg|jpeg|png)$", re.IGNORECASE)
 
+# Synthetic gallery tiles (tools/generate_demo_samples.py). Kept in a separate
+# directory under a separate name pattern so they can never satisfy
+# _SAMPLE_NAME_PATTERN and be mistaken for real captures.
+_DEMO_SAMPLES_DIR = Path(__file__).resolve().parent.parent / "demo_samples"
+_DEMO_SAMPLE_NAME_PATTERN = re.compile(r"^demo_(live|print|screen)_(\d+)\.(png)$", re.IGNORECASE)
+_DEMO_LABEL_HINTS = {
+    "live": "LIVE-STYLE",
+    "print": "PRINT-STYLE",
+    "screen": "SCREEN-STYLE",
+}
+
 # Model lifecycle states, reported verbatim by /api/health so the frontend
 # can distinguish "still warming up" from "genuinely unavailable".
 STATE_IDLE = "idle"
@@ -58,9 +69,15 @@ STATE_ERROR = "error"
 class InferenceService:
     """Holds the loaded model, config, and device for the lifetime of the API process."""
 
-    def __init__(self, config_path: str = _DEFAULT_CONFIG_PATH, samples_dir: Path = _SAMPLES_DIR):
+    def __init__(
+        self,
+        config_path: str = _DEFAULT_CONFIG_PATH,
+        samples_dir: Path = _SAMPLES_DIR,
+        demo_samples_dir: Path = _DEMO_SAMPLES_DIR,
+    ):
         self._config_path = config_path
         self._samples_dir = samples_dir
+        self._demo_samples_dir = demo_samples_dir
         self._config: Optional[Config] = None
         self._model = None
         self._device = None
@@ -164,28 +181,73 @@ class InferenceService:
         return self._config.calibration.threshold if self._config else None
 
     def list_samples(self) -> list[dict]:
-        """Discover bundled demo images under web/samples/ matching live_N.jpg / spoof_N.jpg.
+        """List gallery tiles: real rights-cleared samples first, then synthetic demos.
 
-        Returns an empty list if the directory is empty or missing - the
-        gallery is expected to be empty until real fingerprint sample images
-        are added (see web/samples/README.md); this is not an error state.
+        Two tiers, deliberately kept distinguishable rather than merged:
+
+        - web/samples/ holds real photographic captures, if anyone ever adds
+          rights-cleared ones (see web/samples/README.md). These sort first
+          and are marked synthetic=False.
+        - web/demo_samples/ holds procedurally generated illustrations so the
+          gallery is never empty. They are marked synthetic=True so the UI can
+          say plainly that a score on them demonstrates the pipeline rather
+          than measuring biometric accuracy.
+
+        Dropping real images into web/samples/ therefore needs no code change -
+        they appear automatically, ahead of the demos.
         """
-        if not self._samples_dir.is_dir():
-            return []
-
         samples = []
-        for path in sorted(self._samples_dir.iterdir()):
-            match = _SAMPLE_NAME_PATTERN.match(path.name)
-            if not match:
-                continue
-            label, _index, _ext = match.groups()
-            samples.append({"id": path.stem, "label_hint": label.upper(), "filename": path.name})
+
+        if self._samples_dir.is_dir():
+            for path in sorted(self._samples_dir.iterdir()):
+                match = _SAMPLE_NAME_PATTERN.match(path.name)
+                if not match:
+                    continue
+                label, _index, _ext = match.groups()
+                samples.append(
+                    {
+                        "id": path.stem,
+                        "label_hint": label.upper(),
+                        "filename": path.name,
+                        "synthetic": False,
+                    }
+                )
+
+        if self._demo_samples_dir.is_dir():
+            for path in sorted(self._demo_samples_dir.iterdir()):
+                match = _DEMO_SAMPLE_NAME_PATTERN.match(path.name)
+                if not match:
+                    continue
+                kind, _index, _ext = match.groups()
+                samples.append(
+                    {
+                        "id": path.stem,
+                        "label_hint": _DEMO_LABEL_HINTS[kind.lower()],
+                        "filename": path.name,
+                        "synthetic": True,
+                    }
+                )
+
         return samples
 
     def resolve_sample_path(self, sample_id: str) -> Optional[Path]:
-        if not self._samples_dir.is_dir():
-            return None
-        for path in self._samples_dir.iterdir():
-            if path.stem == sample_id and _SAMPLE_NAME_PATTERN.match(path.name):
-                return path
+        """Map a sample id back to a file, searching both tiers.
+
+        Matching on the compiled name patterns (not just the stem) is what
+        stops a crafted id from reaching an arbitrary file inside either
+        directory.
+        """
+        for directory, pattern in (
+            (self._samples_dir, _SAMPLE_NAME_PATTERN),
+            (self._demo_samples_dir, _DEMO_SAMPLE_NAME_PATTERN),
+        ):
+            if not directory.is_dir():
+                continue
+            for path in directory.iterdir():
+                if path.stem == sample_id and pattern.match(path.name):
+                    return path
         return None
+
+    def is_synthetic_sample(self, sample_id: str) -> bool:
+        """True when the id belongs to a generated demo tile rather than a real capture."""
+        return bool(_DEMO_SAMPLE_NAME_PATTERN.match(f"{sample_id}.png"))

@@ -2,6 +2,13 @@
 
 This directory is intentionally **empty** in this repository.
 
+> The web gallery is **not** empty, however. `web/demo_samples/` holds
+> procedurally generated illustrations (`tools/generate_demo_samples.py`)
+> so the UI has something to show. Those are watermarked, flagged
+> `synthetic: true` by the API, and labelled as illustrative in the UI.
+> Any real, rights-cleared image placed *here* is listed ahead of them
+> automatically, with no code change.
+
 Per the project's data-integrity discipline (see `RISKS_AND_LIMITATIONS.md`
 section 3.11 and `DATASET_STRATEGY.md`), no fabricated or synthetic images
 are checked in here to simulate real fingerprint samples — that would
