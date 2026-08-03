@@ -33,6 +33,7 @@ from pydantic import BaseModel
 # could not serve even a static page until that finished. See
 # web/backend/inference_service.py's module docstring.
 from web.backend import analytics, capture
+from web.backend.auth import router as auth_router
 from web.backend.inference_service import InferenceService
 from web.backend.uploads import read_upload_as_image
 
@@ -211,6 +212,7 @@ def collect_page_redirect() -> RedirectResponse:
 
 app.include_router(capture.router)
 app.include_router(analytics.router)
+app.include_router(auth_router.router)
 
 # Mounted last so the /api/* routes above always take precedence over static file serving.
 app.mount("/", StaticFiles(directory=str(_FRONTEND_DIR), html=True), name="frontend")
