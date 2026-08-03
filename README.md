@@ -1,204 +1,213 @@
 # Fingerprint Liveness Detection (PAD Module)
 
-[![Tests](https://img.shields.io/badge/tests-128%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-185%20passing-brightgreen)]()
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)]()
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-A Presentation Attack Detection (PAD) module for fingerprint liveness — it classifies a captured
-fingerprint image as **LIVE** or **SPOOF** (printed-photo or screen-replay attack) *before* the image
-is allowed anywhere near a biometric matching pipeline. Built for the YellowSense Technologies
-Technical Assessment (Assignment 3 — FP-02 Basic Liveness).
+A **Presentation Attack Detection (PAD)** module for fingerprint liveness. It classifies a captured
+fingerprint image as **LIVE** or **SPOOF** — a printed-photo or screen-replay attack — *before* the
+image reaches biometric matching. Built for the YellowSense Technologies Technical Assessment
+(Assignment 3 — FP-02 Basic Liveness), then extended into a full production web application.
 
-The project covers the full lifecycle end to end: device-native + QR phone-handoff dataset capture,
-automated dataset verification, transfer-learning training, threshold calibration, evaluation, CLI
-inference, a real-time webcam demo, and a small FastAPI web layer — all driven by one YAML config file.
+The repository covers the whole lifecycle: dataset capture tooling, automated dataset verification,
+transfer-learning training, threshold calibration, evaluation, CLI inference, a real-time webcam demo,
+and a FastAPI web app with analytics, authentication and a documentation site.
+
+---
 
 ## Table of Contents
 
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Architecture](#architecture)
-- [Folder Structure](#folder-structure)
-- [Installation](#installation)
-- [Local Setup](#local-setup)
-- [Dataset Collection](#dataset-collection)
-- [Training](#training)
-- [Evaluation](#evaluation)
-- [Web Interface](#web-interface)
-- [Deployment](#deployment)
-- [Troubleshooting](#troubleshooting)
-- [Future Improvements](#future-improvements)
-- [License](#license)
-- [Credits](#credits)
+- [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture)
+- [Technology Stack](#technology-stack) · [Project Structure](#project-structure)
+- [Installation](#installation) · [Local Setup](#local-setup)
+- [Dataset Collection](#dataset-collection) · [Training](#training) · [Evaluation](#evaluation)
+- [Web Application](#web-application) · [API Overview](#api-overview)
+- [Authentication](#authentication) · [Database](#database) · [Analytics](#analytics)
+- [Environment Variables](#environment-variables) · [Deployment](#deployment)
+- [Testing](#testing) · [Performance](#performance) · [Troubleshooting](#troubleshooting)
+- [Roadmap](#roadmap) · [License](#license) · [Credits](#credits)
+
+---
 
 ## Features
 
-- **Transfer-learned PAD model** — MobileNetV3-Small, ImageNet-pretrained, fully fine-tuned (not a
-  frozen-feature linear probe).
-- **Calibrated threshold, never 0.5** — the operating point is swept and fixed at the threshold where
-  BPCER ≤ 3% on a held-out validation split; `EER`, `APCER`, `AUC`, a per-attack-type breakdown, and
-  bootstrap confidence intervals are reported on the test split.
-- **Device-native dataset capture** — a web page that defaults to whatever camera is on the device
-  it's opened on (laptop webcam, phone camera), with an optional QR code hand-off to a phone for
-  users who prefer a phone camera.
-- **Automated dataset verification** — blur, near-duplicate, resolution, naming, and class-balance
-  checks run before any image reaches the training pipeline, reusing the exact same naming rules
-  training itself enforces.
-- **CLI-first ML pipeline** — `liveness_train.py`, `liveness_eval.py`, `liveness_infer.py`, all
-  config-driven, no hardcoded hyperparameters.
-- **Bonus web layer** — a FastAPI backend serving a prediction demo, the dataset-capture pages, and
-  an About page, entirely on top of the same `src/` pipeline (no duplicated inference logic).
-- **105+ unit/integration tests**, all synthetic/mocked where real data would be needed — no
-  fabricated or downloaded fingerprint images anywhere in the test suite or the shipped repo.
+**Machine learning**
+- MobileNetV3-Small, ImageNet-pretrained, **fully fine-tuned** (not a frozen-feature linear probe)
+- **Calibrated threshold, never 0.5** — swept 0.00–1.00 on a held-out validation split, fixed where BPCER ≤ 3%
+- APCER, BPCER, EER, AUC, per-attack-type breakdown, and **bootstrap 95% confidence intervals**
+- Stratified 70/15/15 split by class *and* attack sub-type, persisted to a manifest for reproducibility
+- Inference refuses to run without a calibrated threshold rather than silently defaulting
+
+**Data collection**
+- Device-native browser capture (laptop webcam or phone camera — whichever the page is opened on)
+- Optional **QR phone hand-off**: scan, capture on your phone, result syncs back to the desktop session
+- Native OpenCV CLI capture tool with automatic resolution negotiation
+- Automated verification gate: blur, near-duplicates, resolution, naming, class balance, contamination
+
+**Web application**
+- Prediction demo (upload · webcam · samples), analytics dashboard, 9-page Knowledge Center
+- Google OAuth sign-in with **WebAuthn step-up** (Windows Hello / Touch ID / Face ID)
+- Light/dark theme with no flash-of-wrong-theme, persisted across sessions
+- Zero external frontend dependencies — no CDN, no bundler, no build step
+
+**Engineering**
+- **185 tests**, none requiring credentials, network access, or a real database
+- ~1s cold start (down from ~38s) via lazy model loading and background warm-up
+- Runs completely without credentials — database, auth and analytics all degrade honestly
+
+---
 
 ## Screenshots
 
-> Screenshots aren't committed to this repo yet — run the app locally (see [Local Setup](#local-setup))
-> and open `http://localhost:8000` to see the home page, `/collect.html` for dataset capture, and
-> `/about.html` for the project overview page.
+> Not committed to the repo. Run locally (see [Local Setup](#local-setup)) and visit:
 
 | Page | What you'll see |
 |---|---|
-| Home (`/index.html`) | Hero section, feature cards, Upload / Webcam / Sample-image prediction tabs |
-| Collect (`/collect.html`) | Dataset progress bars, device-native capture with a live quality-guide overlay, QR phone hand-off |
-| About (`/about.html`) | Project overview, dataset strategy, architecture, security notes |
+| `/index.html` | Hero, feature cards, prediction demo (upload / webcam / samples) |
+| `/collect.html` | Dataset progress, device-native capture with live quality guide, QR hand-off |
+| `/dashboard.html` | Trend chart, verdict donut, confidence bands, recent detections, CSV export |
+| `/learn/index.html` | Knowledge Center — 9 documentation pages with diagrams |
+| `/about.html` | Architecture, dataset strategy, security posture |
+
+---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│  Data collection (pre-pipeline)                                 │
-│  capture_dataset.py (CLI)   /collect.html + QR phone hand-off    │
-│  verify_dataset.py (quality gate before anything trains on it)  │
-└───────────────────────────────┬───────────────────────────────────┘
-                                 │  data/raw/{live,spoof}/
-┌────────────────────────────────▼──────────────────────────────────┐
-│  src/  (the ML pipeline — single implementation per concern)      │
-│  config.py · dataset.py · transforms.py · model.py · engine.py    │
-│  metrics.py · calibration.py · inference.py · visualization.py    │
-└───────────────────────────────┬───────────────────────────────────┘
-                                 │
-┌────────────────────────────────▼──────────────────────────────────┐
-│  CLI entry points (thin orchestration, no business logic)         │
-│  liveness_train.py · liveness_eval.py · liveness_infer.py         │
-│  webcam_demo.py                                                   │
-└───────────────────────────────┬───────────────────────────────────┘
-                                 │  outputs/checkpoints/liveness_model.pth
-┌────────────────────────────────▼──────────────────────────────────┐
-│  web/  (FastAPI, wraps src/inference.py — no duplicated logic)    │
-│  Prediction demo · /collect + /collect-mobile · /about            │
-└─────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│  Data collection (pre-pipeline)                                  │
+│  capture_dataset.py (CLI)   /collect + QR hand-off (browser)     │
+│  verify_dataset.py — quality gate before anything trains         │
+└────────────────────────────┬─────────────────────────────────────┘
+                             │  data/raw/{live,spoof}/
+┌────────────────────────────▼─────────────────────────────────────┐
+│  src/ — ML pipeline (one implementation per concern)             │
+│  config · constants · dataset · transforms · model · engine      │
+│  metrics · calibration · inference · visualization               │
+└────────────────────────────┬─────────────────────────────────────┘
+                             │  outputs/checkpoints/liveness_model.pth
+              ┌──────────────┴──────────────┐
+┌─────────────▼─────────────┐  ┌────────────▼─────────────────────┐
+│  CLI entry points         │  │  web/ — FastAPI                  │
+│  train · eval · infer     │  │  predict · collect · analytics   │
+│  webcam_demo              │  │  auth · static frontend          │
+└───────────────────────────┘  └──────────────────────────────────┘
 ```
 
-Every consumer of "what does this image score / how do we decide LIVE-vs-SPOOF" — the CLI, the
-webcam demo, calibration, evaluation, and the web backend — calls into the same `src/inference.py`
-functions. Metrics (`APCER`/`BPCER`/`EER`/`AUC`) similarly have exactly one implementation in
-`src/metrics.py`, reused everywhere they're reported.
+**Single-implementation rule.** Every consumer of "how an image becomes a decision" — CLI, webcam
+demo, calibration, evaluation, web backend — calls the same `src/inference.py` functions. Metrics
+(APCER/BPCER/EER/AUC) exist once in `src/metrics.py`. The web layer adds no ML logic.
 
-## Folder Structure
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| ML | PyTorch · torchvision · MobileNetV3-Small |
+| Data | NumPy · Pillow · OpenCV · scikit-learn |
+| Plotting | Matplotlib (CLI) · hand-rolled inline SVG (web) |
+| Backend | FastAPI · Uvicorn · Pydantic |
+| Database | MongoDB Atlas (pymongo) — optional |
+| Auth | Google OAuth 2.0 · WebAuthn · HMAC-signed cookies |
+| Frontend | Vanilla JS · HTML · CSS (no framework, no bundler, no CDN) |
+| Config | PyYAML · environment variables |
+| Testing | pytest |
+| Deployment | Render (API) · Vercel (frontend) |
+
+---
+
+## Project Structure
 
 ```
-YellowSense/
-├── src/                        # ML pipeline (config, dataset, transforms, model, engine,
-│                                #   metrics, calibration, inference, visualization)
-├── tests/                      # pytest suite (105+ tests, no real/fabricated fingerprint images)
-├── configs/
-│   └── config.yaml             # single source of truth for every hyperparameter/path
+├── src/                      # ML pipeline
+│   ├── constants.py          # torch-free shared constants (keeps web cold start fast)
+│   ├── config.py             # typed, validated config loader
+│   ├── dataset.py            # discovery, stratified split, manifest, DataLoaders
+│   ├── transforms.py         # preprocessing + train-only augmentation
+│   ├── model.py              # backbone construction + checkpoint I/O
+│   ├── engine.py             # training loop
+│   ├── metrics.py            # APCER/BPCER/EER/AUC — single implementation
+│   ├── calibration.py        # threshold sweep and selection
+│   ├── inference.py          # single-image scoring and decision
+│   └── visualization.py      # evaluation plots
 ├── web/
-│   ├── backend/                # FastAPI: main.py, capture.py, pairing_sessions.py, uploads.py,
-│   │                           #   inference_service.py
-│   ├── frontend/               # index.html, collect.html, collect-mobile.html, about.html,
-│   │                           #   app.js, collect.js, collect-mobile.js, capture-guide.js,
-│   │                           #   partials.js, styles.css
-│   └── samples/                # bundled demo images (ships empty by design — see its README)
-├── data/                        # gitignored — raw/, raw_staging/, processed/
-├── outputs/                     # gitignored — checkpoints/, metrics/, plots/, logs/
-├── liveness_train.py            # CLI: train
-├── liveness_eval.py             # CLI: calibrate + evaluate + plots
-├── liveness_infer.py            # CLI: single-image inference
-├── webcam_demo.py               # CLI: real-time webcam demo (Part F bonus)
-├── capture_dataset.py           # CLI: native webcam dataset capture
-├── capture_utils.py             # shared naming/save logic (CLI + web capture both use this)
-├── verify_dataset.py            # CLI: pre-training dataset quality gate
-├── requirements.txt             # core ML pipeline dependencies
-├── requirements-web.txt         # adds FastAPI/uvicorn/qrcode on top of requirements.txt
-└── render.yaml                  # Render Blueprint for the web deployment
+│   ├── backend/
+│   │   ├── main.py           # FastAPI app, prediction routes
+│   │   ├── capture.py        # dataset capture + QR pairing
+│   │   ├── analytics.py      # dashboard API
+│   │   ├── auth/             # sessions · google_oauth · webauthn · router
+│   │   ├── db/               # client · models · indexes · repositories · demo_data
+│   │   ├── config.py         # CORS + public-origin resolution
+│   │   ├── uploads.py        # shared upload validation
+│   │   └── inference_service.py  # lazy model loading
+│   ├── frontend/             # static pages, learn/ docs, JS modules, styles.css
+│   └── samples/              # bundled demo images (ships empty by design)
+├── tools/                    # generate_learn_pages.py · generate_seo.py
+├── tests/                    # 185 tests
+├── configs/config.yaml       # single source of truth for hyperparameters
+├── liveness_train.py · liveness_eval.py · liveness_infer.py · webcam_demo.py
+├── capture_dataset.py · capture_utils.py · verify_dataset.py
+├── requirements.txt · requirements-web.txt
+├── render.yaml · vercel.json · .env.example
+└── data/ · outputs/          # git-ignored
 ```
+
+---
 
 ## Installation
 
 Requires Python 3.10+.
 
 ```bash
-git clone https://github.com/Thiru7869/Fingerprint-Liveness-Detection.git
-cd Fingerprint-Liveness-Detection
+git clone https://github.com/Thiru7869/Fingerprint-Liveness-Detection-.git
+cd Fingerprint-Liveness-Detection-
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # macOS/Linux
-pip install -r requirements.txt
+pip install -r requirements-web.txt   # includes requirements.txt
 ```
 
 ## Local Setup
 
-Run the test suite to confirm everything is working:
-
 ```bash
-pytest tests/ -q
+pytest tests/ -q                                    # 185 tests
+uvicorn web.backend.main:app --reload --port 8000   # then open http://localhost:8000
 ```
 
-Run the CLI pipeline end to end once you have a real dataset (see below):
+No configuration is required. The site serves immediately, analytics shows labelled demo data, and
+sign-in reports that it isn't configured.
 
-```bash
-python liveness_train.py --config configs/config.yaml
-python liveness_eval.py --config configs/config.yaml
-python liveness_infer.py --config configs/config.yaml --image path/to/image.jpg
-python webcam_demo.py --config configs/config.yaml    # optional, Part F bonus
-```
-
-To also run the web interface locally:
-
-```bash
-pip install -r requirements-web.txt
-uvicorn web.backend.main:app --reload --port 8000
-```
-
-Then open `http://localhost:8000` (prediction demo), `http://localhost:8000/collect.html`
-(dataset capture), or `http://localhost:8000/about.html`.
+---
 
 ## Dataset Collection
 
-**No synthetic, downloaded, or AI-generated fingerprint images are used anywhere in this project.**
-Real images only, captured by you.
+> **No synthetic, downloaded, or AI-generated fingerprint images are used anywhere.** Real captures only.
 
-Three ways to collect LIVE/SPOOF images, in increasing order of convenience:
+**Targets:** 40 LIVE · 20 `spoof_print_*` · 20 `spoof_screen_*` (30/30 is the assignment floor).
+Filenames must use the `live_`, `spoof_print_` or `spoof_screen_` prefix — the pipeline enforces it.
 
-1. **`/collect.html` (recommended)** — open it on whatever device you want to capture with. It
-   defaults to that device's own camera; an optional "Capture with Phone" tab generates a QR code
-   that hands the capture session to your phone if you'd rather use its camera. Requires
-   `requirements-web.txt` and a running server (see [Local Setup](#local-setup)); the QR hand-off
-   specifically requires a public HTTPS URL (`PUBLIC_BASE_URL` env var, or Render's own
-   `RENDER_EXTERNAL_URL` when deployed) — local-device capture works with no extra setup.
-2. **`capture_dataset.py` (CLI)** — a native OpenCV webcam tool with the same auto-resolution and
-   focus-property reporting, no browser required:
+**Three ways to collect:**
+
+1. **Browser** (recommended) — open `/collect.html` on any device; it uses that device's camera by
+   default, with an optional QR hand-off to a phone.
+2. **CLI**
    ```bash
-   python capture_dataset.py --output-dir data/raw_staging/live --prefix live --count 40
-   python capture_dataset.py --output-dir data/raw_staging/spoof --prefix spoof_print --count 20
+   python capture_dataset.py --output-dir data/raw_staging/live  --prefix live         --count 40
+   python capture_dataset.py --output-dir data/raw_staging/spoof --prefix spoof_print  --count 20
    python capture_dataset.py --output-dir data/raw_staging/spoof --prefix spoof_screen --count 20
    ```
-3. **Manual** — a phone camera photo, transferred over yourself, following the naming convention below.
-
-**Targets:** 40 LIVE, 20 `spoof_print_*`, 20 `spoof_screen_*` (30/30 total is the assignment's hard
-floor if 40/40 isn't achievable). Filenames must be `live_NNN.jpg`, `spoof_print_NNN.jpg`, or
-`spoof_screen_NNN.jpg` — `src/dataset.py` enforces the `spoof_print`/`spoof_screen` prefix rule.
+3. **Manual** — phone photos transferred over, following the naming convention.
 
 **Verify before training:**
-
 ```bash
-python verify_dataset.py --config configs/config.yaml
+python verify_dataset.py --raw-dir data/raw_staging   # check staging first
+python verify_dataset.py --config configs/config.yaml # then the real dataset
 ```
+Checks structure, counts, naming, blur, near-duplicates, resolution, balance and placeholder
+contamination. Exit code 0 means training can proceed.
 
-Checks folder structure, minimum/target counts, naming, blur, near-duplicates, resolution, and class
-balance. Use `--raw-dir data/raw_staging` to verify a staging copy before it ever touches `data/raw/`.
+---
 
 ## Training
 
@@ -206,12 +215,9 @@ balance. Use `--raw-dir data/raw_staging` to verify a staging copy before it eve
 python liveness_train.py --config configs/config.yaml
 ```
 
-MobileNetV3-Small, ImageNet-pretrained, fully fine-tuned, minimum 20 epochs, Adam at a fixed
-`lr=0.001` (per the assignment's own requirement) — plus light weight decay, label smoothing, an
-automatic class-weight safety net for an off-balance real collection, and train-only augmentation
-chosen to preserve the ridge/print-dot/screen-moiré texture cues the model needs. All hyperparameters
-live in `configs/config.yaml`, not hardcoded. Writes `outputs/checkpoints/liveness_model.pth` and
-mirrors it to the repo root as `liveness_model.pth`.
+MobileNetV3-Small, minimum 20 epochs, Adam at `lr=0.001` (fixed by the assignment), plus weight decay,
+label smoothing, an automatic class-weight safety net, and texture-preserving augmentation. Writes
+`outputs/checkpoints/liveness_model.pth`.
 
 ## Evaluation
 
@@ -219,81 +225,199 @@ mirrors it to the repo root as `liveness_model.pth`.
 python liveness_eval.py --config configs/config.yaml
 ```
 
-Calibrates the threshold on the **validation** split only (sweeping 0.00–1.00 in 0.01 steps, selecting
-the point where BPCER ≤ 3%), writes the calibrated threshold back into `configs/config.yaml`, then
-scores the held-out **test** split once at that threshold. Reports APCER, BPCER, EER, AUC, mean
-inference latency, a per-attack-type APCER breakdown, and bootstrap 95% confidence intervals to
-`outputs/metrics/metrics.json`, and generates `score_distribution.png`, `apcer_bpcer_curve.png`,
-`roc_curve.png`, `det_curve.png`, and `confusion_matrix.png` under `outputs/plots/` (the first two
-also mirrored to the repo root as deliverables).
+Calibrates on **validation only**, writes the threshold back to `configs/config.yaml`, then scores the
+held-out test split once. Produces `outputs/metrics/metrics.json` plus `score_distribution.png`,
+`apcer_bpcer_curve.png`, `roc_curve.png`, `det_curve.png` and `confusion_matrix.png`.
 
-## Web Interface
+```bash
+python liveness_infer.py --config configs/config.yaml --image path/to/image.jpg
+python webcam_demo.py --config configs/config.yaml    # Part F bonus
+```
 
-A FastAPI backend (`web/backend/main.py`) serves both the JSON API and the static frontend as one
-deployable service — no separate frontend host required. Every prediction goes through
-`src.inference.predict_image()`; no inference logic is duplicated in the web layer.
+---
 
-| Page | Purpose |
+## Web Application
+
+| Route | Purpose |
 |---|---|
-| `/index.html` | Prediction demo — upload a file, use this device's webcam, or try a bundled sample |
-| `/collect.html` | Dataset capture — device-native by default, optional QR phone hand-off, live dataset-progress tracking |
-| `/collect-mobile.html` | Opened via the QR code — phone-side capture for a paired desktop session |
-| `/about.html` | Project overview, architecture, dataset strategy, security notes |
+| `/index.html` | Prediction demo — upload, webcam, or bundled sample |
+| `/collect.html` | Dataset capture, progress tracking, QR phone hand-off |
+| `/collect-mobile.html` | Phone-side capture (opened via QR; `noindex`) |
+| `/dashboard.html` | Analytics — trends, verdict split, confidence bands, CSV export |
+| `/learn/index.html` | Knowledge Center — 9 documentation pages |
+| `/about.html` | Architecture, dataset strategy, security posture |
 
-Key API routes: `GET /api/health`, `POST /api/predict`, `GET /api/samples`, `POST /api/collect/local`,
-`POST /api/collect/sessions`, `GET /api/collect/sessions/{id}/status`,
-`POST /api/collect/sessions/{id}/upload`, `GET /api/collect/progress`.
+Regenerate the generated pages after editing their sources:
+```bash
+python tools/generate_learn_pages.py
+SITE_URL=https://your-domain python tools/generate_seo.py
+```
+
+## API Overview
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Model state (`idle`/`loading`/`ready`/`error`) + deployment config |
+| `POST` | `/api/warmup` | Block until the model is loaded — post-deploy ping / keep-alive |
+| `POST` | `/api/predict` | Score an uploaded image |
+| `GET` | `/api/samples` | List bundled samples |
+| `POST` | `/api/collect/local` | Save a capture from this device |
+| `GET` | `/api/collect/progress` | Dataset counts vs targets |
+| `POST` | `/api/collect/sessions` | Create a QR pairing session |
+| `GET` | `/api/collect/sessions/{session_id}/status` | Poll for a phone upload |
+| `POST` | `/api/collect/sessions/{session_id}/upload` | Phone-side upload |
+| `GET` | `/api/analytics/{status,summary,trend,attacks,recent}` | Dashboard data |
+| `GET` | `/api/auth/status` · `/login` · `/google/callback` | Sign-in |
+| `POST` | `/api/auth/logout` · `/webauthn/*` | Session and step-up |
+
+---
+
+## Authentication
+
+Google OAuth 2.0 → **WebAuthn step-up**. Anonymous browsing is fully supported; sign-in is additive.
+
+- **Sessions** are stateless HMAC-signed cookies (httpOnly, SameSite=Lax) — they survive Render's idle
+  spin-down and work with no database
+- **OAuth** uses the Authorization Code flow with single-use CSRF `state`; the ID token is verified
+  server-side via Google's tokeninfo endpoint with `aud` checked against our client id
+- **WebAuthn** uses `authenticatorAttachment: platform` + `userVerification: required`, which is what
+  makes the device actually demand Hello/Touch ID/Face ID. Challenges are single-use and bound to the
+  issuing user; non-advancing sign counters are rejected as cloned-authenticator signals
+- **Fallback**: devices without a platform authenticator keep their session — they just skip step-up
+
+> **No biometric data is ever transmitted or stored.** The authenticator verifies the user on-device
+> and returns only a public key and an opaque credential id. Asserted by test, not just documented.
+>
+> **Signature verification is incomplete and reports itself as such.** Full verification needs
+> COSE/CBOR (`py_webauthn`). Without it, responses return `fully_verified: false` rather than implying
+> a check that didn't happen.
+
+## Database
+
+MongoDB Atlas, optional. Collections: `users`, `webauthn_credentials`, `detections`, `audit_logs`,
+`analytics_daily`. Indexes (including a 90-day TTL on audit logs) are created automatically on first
+connect — no manual setup. Without `MONGODB_URI` the app runs in demo mode and persists nothing.
+
+> **No captured image is ever stored** — detections hold model output and metadata only. The schema
+> has no field capable of holding image data, and a test asserts it.
+
+## Analytics
+
+Trend chart, verdict split, confidence bands, recent detections, CSV export, 7/30/90-day windows.
+Charts are hand-rolled inline SVG — no Chart.js or D3 — so they inherit theme variables and switch
+light/dark for free.
+
+Every response carries `is_demo`. Without a database the dashboard shows a persistent banner saying
+the figures are illustrative. **The attack-type breakdown stays demo-flagged even with a live
+database**, because the model outputs LIVE/SPOOF, not *which* spoof — deriving a print/screen split
+from that would be fabrication.
+
+---
+
+## Environment Variables
+
+Copy `.env.example` to `.env`. **Nothing is required to run.**
+
+| Variable | Required | Unlocks |
+|---|---|---|
+| `MONGODB_URI` | No | Real persistence — analytics, history, accounts |
+| `MONGODB_DB` | No | Database name (default `fingerprint_pad`) |
+| `GOOGLE_CLIENT_ID` / `_SECRET` | No | Google sign-in |
+| `SESSION_SECRET` | **In production** | Sessions surviving restarts — without it, every deploy logs everyone out |
+| `WEBAUTHN_RP_ID` / `_ORIGIN` / `_RP_NAME` | For step-up | Domain binding (RP_ID has no scheme or port) |
+| `PUBLIC_BASE_URL` | For QR | API origin the phone is sent to (Render sets `RENDER_EXTERNAL_URL` automatically) |
+| `CORS_ALLOW_ORIGINS` | For split deploy | Comma-separated frontend origins |
+
+---
 
 ## Deployment
 
-**Recommended: [Render](https://render.com).** It supports a FastAPI service, static asset serving,
-and one-click deploy from GitHub with a free tier that's generous enough for a portfolio/demo project
-— and this repo already ships a working `render.yaml` Blueprint for it.
+**Backend → Render.** Use **New → Blueprint** and `render.yaml` configures everything. If you create a
+plain **Web Service** instead, Render does *not* read `render.yaml` — set these manually under Settings:
 
-1. Push this repository to GitHub.
-2. On Render, **New → Blueprint**, point it at this repo. `render.yaml` configures the service
-   automatically (build: `pip install -r requirements-web.txt`; start:
-   `uvicorn web.backend.main:app --host 0.0.0.0 --port $PORT --workers 1`; health check: `/api/health`).
-3. Render automatically provides `RENDER_EXTERNAL_URL`, which the QR phone-handoff feature uses —
-   no manual configuration needed for that to work once deployed.
-4. `outputs/checkpoints/liveness_model.pth` must exist in the deployed repo for predictions to
-   work — train and evaluate locally on real data first, then commit it with
-   `git add -f outputs/checkpoints/liveness_model.pth` (it's git-ignored by default since `outputs/`
-   is normally a regenerable local artifact).
-
-**If you instead create the service via "New → Web Service" (not Blueprint):** Render does **not**
-read `render.yaml` for a plain Web Service — it auto-detects generic Python defaults
-(`pip install -r requirements.txt` and `uvicorn app:app`), neither of which matches this project's
-layout. Set these two fields manually under the service's **Settings** tab:
 - **Build Command:** `pip install -r requirements-web.txt`
 - **Start Command:** `uvicorn web.backend.main:app --host 0.0.0.0 --port $PORT --workers 1`
+- **Health Check Path:** `/api/health`
+- **Environment:** `PYTHON_VERSION=3.11.9`
 
-**Free-tier caveats (documented honestly):** the free instance has a limited RAM budget (PyTorch +
-torchvision's footprint is non-trivial for CPU-only free tiers) and spins down after inactivity, so
-the first request after idling will be slow (cold start).
+The trained checkpoint must be committed for predictions to work (`outputs/` is git-ignored):
+```bash
+git add -f outputs/checkpoints/liveness_model.pth configs/config.yaml
+```
+
+**Frontend → Vercel.** `vercel.json` sets `outputDirectory` to `web/frontend` with security headers
+and caching. For the split deployment you must set, on the backend:
+```
+CORS_ALLOW_ORIGINS=https://your-app.vercel.app
+PUBLIC_BASE_URL=https://your-api.onrender.com
+```
+and tell the frontend where the API lives, via `<meta name="pad-api-base" content="https://your-api.onrender.com">`
+or `window.PAD_API_BASE`. Then regenerate SEO files with the real domain:
+```bash
+SITE_URL=https://your-app.vercel.app python tools/generate_seo.py
+```
+
+**Free-tier caveats.** Render's free instance spins down when idle; the first request after that pays
+a cold start. `POST /api/warmup` exists as a keep-alive/post-deploy target. PyTorch's memory footprint
+is non-trivial for a 512MB instance.
+
+---
+
+## Testing
+
+```bash
+pytest tests/ -q                    # 185 tests
+pytest tests/test_analytics.py -q   # database layer + analytics API
+pytest tests/test_auth.py -q        # sessions, OAuth, WebAuthn
+```
+
+No test requires credentials, network access, or a real MongoDB. Notable invariants under test:
+cold start doesn't import torch · `/api/health` never blocks on the model · forged/expired sessions
+rejected · OAuth state and WebAuthn challenges are single-use and user-bound · cloned-authenticator
+detection · concurrent captures never overwrite · no schema field can hold image or biometric data.
+
+## Performance
+
+| Metric | Before | After |
+|---|---|---|
+| App import | 37.7s | **~1.0s** |
+| `/api/health` (cold) | blocked ~38s | **81ms** |
+| Static page (model unloaded) | blocked | **279ms** |
+
+Achieved by deferring `torch`/`torchvision` imports out of module scope and warming the model on a
+background thread. Frontend is ~30KB gzipped with zero raster images.
+
+---
 
 ## Troubleshooting
 
-| Symptom | Likely cause / fix |
+| Symptom | Fix |
 |---|---|
-| `ConfigError: Config file not found` | Run scripts from the repo root, or pass `--config path/to/config.yaml` |
-| `liveness_infer.py` raises "No calibrated threshold is available" | Run `liveness_eval.py` at least once first — the threshold is never defaulted to 0.5 |
-| `verify_dataset.py` reports "Placeholder file still present" | Delete any file with "placeholder" in its name before proceeding — real captures should never be named that |
-| Webcam won't open (`capture_dataset.py`) | Check no other app is using the camera; try `--camera-index 1` if you have multiple cameras |
-| `/collect.html`'s "Capture with Phone" returns a 503 | No public URL is configured — set `PUBLIC_BASE_URL`, or use the deployed Render URL instead of localhost |
-| Web app shows "Model Not Ready" | No trained checkpoint or calibrated threshold exists yet — run `liveness_train.py` then `liveness_eval.py` |
-| `pip install` fails on `matplotlib` | `requirements.txt` pins `matplotlib==3.8.4` for a specific compatibility reason (see the comment in that file) — don't override it |
+| `uvicorn: command not found` on Render | Build Command must be `requirements-web.txt`, not `requirements.txt` |
+| `Could not import module "app"` | Start Command must be `uvicorn web.backend.main:app`, not `app:app` |
+| "Model Not Ready" / `/api/predict` 503 | Train and evaluate, then `git add -f outputs/checkpoints/liveness_model.pth` |
+| `liveness_infer.py`: "No calibrated threshold" | Run `liveness_eval.py` once — the threshold is never defaulted to 0.5 |
+| "Capture with Phone" returns 503 | Set `PUBLIC_BASE_URL`, or use the deployed URL — localhost is unreachable from a phone |
+| Dashboard shows "Demo data" | Expected without `MONGODB_URI` |
+| CORS errors after split deploy | Set `CORS_ALLOW_ORIGINS` on the backend — a wildcard can't be used with credentials |
+| `verify_dataset.py`: "Placeholder file still present" | Delete any file with "placeholder" in its name |
+| Webcam won't open | Check no other app holds the camera; try `--camera-index 1` |
 
-## Future Improvements
+---
 
-- 3D-mold and latex-finger presentation attacks aren't covered by this dataset's two attack types
-  (printed photo, screen replay).
-- The dataset is single/few-subject by construction — no claim of cross-subject or demographic
-  generalization is made.
-- Phone/webcam contactless capture differs from contact-scanner fingerprint hardware used in
-  production biometric systems.
-- A larger, multi-subject dataset and a non-demo deployment target would be the natural next steps
-  beyond this assessment's scope.
+## Roadmap
+
+- Complete WebAuthn signature verification with `py_webauthn`
+- Labelled feedback loop so attack-type breakdown can use real data
+- Larger, multi-subject dataset; 3D-mould and latex attack types
+- Model versioning and A/B evaluation; drift alerting on confidence distribution
+- On-device inference via ONNX / TensorFlow.js
+
+## Known Limitations
+
+Two attack types only (printed photo, screen replay). Single/few-subject dataset — no claim of
+cross-subject or demographic generalisation. Contactless capture differs from contact-scanner
+hardware. **Demonstrative of methodology; not a certified biometric component.**
 
 ## License
 
@@ -301,5 +425,6 @@ the first request after idling will be slow (cold start).
 
 ## Credits
 
-Built for the YellowSense Technologies Technical Assessment (Assignment 3), with the ML pipeline,
-data-collection tooling, and web layer developed collaboratively with Claude Code.
+Built for the YellowSense Technologies Technical Assessment (Assignment 3). ML pipeline,
+data-collection tooling and web application developed collaboratively with Claude Code.
+Engineered by [P Thirumala Narasimha](https://personal-portfolio-three-sand-92.vercel.app/).
