@@ -1,0 +1,10 @@
+# Web deployment layer dependencies. Installs the full ML pipeline
+# requirements (unchanged) plus the minimal set needed to serve the FastAPI
+# backend and static frontend. The core requirements.txt is never modified
+# by this file - `pip install -r requirements-web.txt` is strictly additive.
+-r requirements.txt
+
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29,<1.0
+python-multipart>=0.0.9
+httpx2>=2.0  # required by fastapi.testclient.TestClient (tests/test_web_api.py); not used by the running app itself

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fingerprint Liveness Detection</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>Fingerprint Liveness Detection</h1>
+        <p class="subtitle">Presentation Attack Detection (PAD) demo — YellowSense Technical Assessment</p>
+      </div>
+      <div id="model-status-badge" class="status-badge status-badge--checking">
+        <span class="status-dot"></span>
+        <span id="model-status-text">Checking model status…</span>
+      </div>
+    </div>
+    <div id="health-banner" class="banner hidden"></div>
+  </header>
+
+  <main>
+    <section class="overview-card">
+      <h2>How it works</h2>
+      <ol class="how-it-works">
+        <li><strong>Capture</strong> a fingertip image — upload a file, use your webcam, or try a bundled sample.</li>
+        <li><strong>The model scores it</strong> — the same MobileNetV3-Small pipeline used by <code>liveness_infer.py</code>, run once per image, no shortcuts.</li>
+        <li><strong>Get a verdict</strong> — LIVE or SPOOF, with a confidence score and inference time, in well under a second.</li>
+      </ol>
+      <p class="hint">Supported formats: JPG, JPEG, PNG.</p>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab-button active" data-tab="upload" type="button">Upload Image</button>
+      <button class="tab-button" data-tab="webcam" type="button">Use Webcam</button>
+      <button class="tab-button" data-tab="samples" type="button">Try Sample Images</button>
+    </nav>
+
+    <section id="tab-upload" class="tab-panel active">
+      <h2>Upload Fingerprint Image</h2>
+      <p class="hint">Accepts JPG, JPEG, or PNG.</p>
+      <label for="upload-input" class="dropzone" id="upload-dropzone">
+        <span class="dropzone-icon" aria-hidden="true">⬆</span>
+        <span>Click to choose a file, or drag one here</span>
+      </label>
+      <input type="file" id="upload-input" accept="image/jpeg,image/png,image/jpg" class="visually-hidden" />
+      <div class="preview-area">
+        <img id="upload-preview" class="preview hidden" alt="Upload preview" />
+      </div>
+      <button id="upload-predict-btn" class="primary-button" disabled type="button">Run Prediction</button>
+    </section>
+
+    <section id="tab-webcam" class="tab-panel">
+      <h2>Use Webcam</h2>
+      <p class="hint">Uses your computer's own camera — no phone or extra device needed.</p>
+
+      <div id="webcam-unsupported" class="notice hidden">
+        Your browser or device does not support webcam access.
+        <button id="webcam-switch-to-upload" class="link-button" type="button">Switch to Upload instead</button>
+      </div>
+
+      <div id="webcam-area" class="webcam-area">
+        <div class="webcam-stage">
+          <video id="webcam-video" autoplay playsinline muted></video>
+          <canvas id="webcam-overlay"></canvas>
+          <canvas id="webcam-canvas" class="hidden"></canvas>
+          <img id="webcam-captured-preview" class="hidden" alt="Captured frame" />
+        </div>
+        <p id="webcam-instruction" class="webcam-instruction hidden">Place your finger inside the guide</p>
+        <div id="webcam-checklist" class="checklist hidden">
+          <span id="check-brightness" class="check-item">Lighting</span>
+          <span id="check-blur" class="check-item">Focus</span>
+          <span id="check-stability" class="check-item">Steady</span>
+          <span id="check-centered" class="check-item">Positioned</span>
+        </div>
+        <div id="webcam-progress" class="progress-track hidden">
+          <div id="webcam-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button id="webcam-start-btn" class="primary-button" type="button">Enable Camera</button>
+        <button id="webcam-capture-btn" class="primary-button hidden" type="button">Capture Now</button>
+        <button id="webcam-retake-btn" class="secondary-button hidden" type="button">Retake</button>
+      </div>
+    </section>
+
+    <section id="tab-samples" class="tab-panel">
+      <h2>Try Sample Images</h2>
+      <p class="hint">Bundled example images for demonstration only — never used for training.</p>
+      <div id="samples-empty" class="notice hidden">
+        <strong>No sample images have been configured.</strong>
+        <p>
+          To add your own: place real images you have the rights to under
+          <code>web/samples/</code>, named <code>live_1.jpg</code>,
+          <code>spoof_1.jpg</code>, etc. (any number, <code>.jpg</code>/<code>.jpeg</code>/<code>.png</code>).
+          They'll appear here automatically — see <code>web/samples/README.md</code> for the full naming
+          convention and why no fingerprint images ship with this project by default.
+        </p>
+      </div>
+      <div id="samples-gallery" class="gallery"></div>
+    </section>
+
+    <section id="result-card" class="result-card hidden">
+      <div class="result-header">
+        <h2>Prediction Result</h2>
+        <button id="result-dismiss-btn" class="link-button" type="button">New Prediction</button>
+      </div>
+      <div id="result-badge" class="badge"></div>
+
+      <div class="confidence-row">
+        <div class="confidence-label">
+          <span>Confidence</span>
+          <span id="result-confidence-value">—</span>
+        </div>
+        <div class="confidence-track">
+          <div id="result-confidence-fill" class="confidence-fill"></div>
+        </div>
+      </div>
+
+      <dl class="result-details">
+        <dt>Liveness score (P(LIVE))</dt>
+        <dd id="result-score">—</dd>
+        <dt>Inference time</dt>
+        <dd id="result-latency">—</dd>
+      </dl>
+    </section>
+
+    <div id="loading-indicator" class="loading hidden">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Running inference…</span>
+    </div>
+    <div id="error-banner" class="error hidden" role="alert"></div>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <footer>
+    <p>Fingerprint Liveness Detection (PAD Module) — CLI-first ML pipeline, this page is a thin demo layer on top of it.</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

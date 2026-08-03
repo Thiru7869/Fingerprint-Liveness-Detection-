@@ -1,0 +1,19 @@
+# Render Blueprint for the Fingerprint Liveness Detection web demo.
+# Deploys the FastAPI backend (web/backend/main.py), which also serves the
+# static frontend (web/frontend/) - a single free-tier web service, no
+# separate frontend host required. See README.md's "Deployment" section for
+# the manual (non-Blueprint) equivalent and known free-tier caveats.
+
+services:
+  - type: web
+    name: fingerprint-liveness-pad
+    env: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements-web.txt
+    startCommand: uvicorn web.backend.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+    autoDeploy: true
