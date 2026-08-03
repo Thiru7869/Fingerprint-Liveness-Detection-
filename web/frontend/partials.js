@@ -88,6 +88,15 @@ function renderNavbar() {
   const root = document.getElementById("navbar-root");
   if (!root) return;
 
+  // Skip link, first in the tab order. Without it a keyboard or screen-reader
+  // user tabs through all seven nav items on every single page before
+  // reaching the content they came for. Visually hidden until focused.
+  const skip = document.createElement("a");
+  skip.className = "skip-link";
+  skip.href = "#main-content";
+  skip.textContent = "Skip to main content";
+  root.appendChild(skip);
+
   const nav = document.createElement("nav");
   nav.className = "site-nav";
   nav.setAttribute("aria-label", "Primary");

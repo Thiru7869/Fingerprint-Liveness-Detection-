@@ -232,6 +232,31 @@ def collect_page_redirect() -> RedirectResponse:
     return RedirectResponse(url="/collect.html")
 
 
+@app.middleware("http")
+async def add_cache_headers(request, call_next):
+    """Make caching explicit instead of leaving it to browser heuristics.
+
+    StaticFiles sends ETag and Last-Modified but no Cache-Control. With no
+    directive, a browser is free to apply heuristic freshness and serve a
+    stale asset without revalidating - which means a deploy can leave a user
+    running last week's JavaScript against this week's API.
+
+    - HTML/CSS/JS: must-revalidate. The conditional request still 304s on the
+      existing ETag, so this costs a round trip, not a re-download.
+    - Generated demo images: immutable for a year. Their content is fixed by
+      the filename, so revalidating them is pure waste.
+    """
+    response = await call_next(request)
+
+    path = request.url.path
+    if path.startswith("/api/samples/") and path.endswith("/image"):
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+    elif path.endswith((".html", ".css", ".js")) or path == "/" or "." not in path.rsplit("/", 1)[-1]:
+        response.headers.setdefault("Cache-Control", "no-cache, must-revalidate")
+
+    return response
+
+
 app.include_router(capture.router)
 app.include_router(analytics.router)
 app.include_router(auth_router.router)

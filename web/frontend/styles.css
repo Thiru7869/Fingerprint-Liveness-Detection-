@@ -13,6 +13,7 @@
   --gray-300: #cdd0d6;
   --gray-400: #9aa0ab;
   --gray-500: #6b7180;
+  --gray-550: #5c6270;
   --gray-600: #4d525f;
   --gray-700: #363a45;
   --gray-800: #23262e;
@@ -22,8 +23,11 @@
   --surface: var(--gray-0);
   --surface-sunken: var(--gray-100);
   --text: var(--gray-900);
-  --text-muted: var(--gray-500);
-  --text-faint: var(--gray-400);
+  /* Both clear 4.5:1 on every light surface the app uses, including the
+     sunken grey of dropzones and the footer. gray-400/500 did not - they
+     measured 2.33 and 4.32 against sunken. */
+  --text-muted: var(--gray-600);
+  --text-faint: var(--gray-550);
   --border: var(--gray-200);
   --border-strong: var(--gray-300);
 
@@ -35,6 +39,9 @@
   --accent-600: #5346e6;
   --accent-700: #4536c4;
   --accent: var(--accent-600);
+  /* Background for white text sitting on accent. In light mode --accent
+     already clears 4.5:1 against white; dark mode needs a darker value. */
+  --accent-strong: var(--accent-600);
   --accent-hover: var(--accent-700);
   --accent-soft: var(--accent-50);
   --accent-soft-strong: var(--accent-100);
@@ -47,7 +54,10 @@
   --spoof: #dc3545;
   --spoof-soft: #fdecee;
   --spoof-strong: #a3202d;
-  --warn: #b6650a;
+  /* Darkened from #b6650a, which measured 4.33:1 on white and 3.88:1 on
+     its own soft background - both under 4.5. This clears every light
+     surface it is used on. */
+  --warn: #9c5507;
   --warn-soft: #fdf1e0;
   --danger-bg: #fdecee;
   --danger-text: #a3202d;
@@ -110,13 +120,14 @@
     --surface-sunken: #1e2127;
     --text: #f0f1f3;
     --text-muted: #9aa0ab;
-    --text-faint: #6b7180;
+    --text-faint: #7e8593;
     --border: #262932;
     --border-strong: #343841;
 
     --accent-400: #8b8ef5;
     --accent-500: #7a76ff;
     --accent: var(--accent-500);
+    --accent-strong: #655fe8;
     --accent-hover: var(--accent-400);
     --accent-soft: rgba(99, 91, 255, 0.14);
     --accent-soft-strong: rgba(99, 91, 255, 0.24);
@@ -148,13 +159,14 @@
   --surface-sunken: #1e2127;
   --text: #f0f1f3;
   --text-muted: #9aa0ab;
-  --text-faint: #6b7180;
+  --text-faint: #7e8593;
   --border: #262932;
   --border-strong: #343841;
 
   --accent-400: #8b8ef5;
   --accent-500: #7a76ff;
   --accent: var(--accent-500);
+  --accent-strong: #655fe8;
   --accent-hover: var(--accent-400);
   --accent-soft: rgba(99, 91, 255, 0.14);
   --accent-soft-strong: rgba(99, 91, 255, 0.24);
@@ -589,7 +601,7 @@ code {
 }
 
 .tab-button.active {
-  background: var(--accent);
+  background: var(--accent-strong);
   border-color: var(--accent);
   color: var(--on-accent);
   box-shadow: var(--shadow-sm);
@@ -838,7 +850,7 @@ code {
 }
 
 .primary-button {
-  background: var(--accent);
+  background: var(--accent-strong);
   color: var(--on-accent);
   box-shadow: var(--shadow-sm);
 }
@@ -1280,16 +1292,6 @@ footer a {
 .label-option input {
   accent-color: var(--accent);
 }
-
-.workflow-label {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-faint);
-  margin: 0 0 var(--space-2);
-}
-
 .workflow-toggle {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1322,12 +1324,6 @@ footer a {
   font-size: var(--text-base);
   font-weight: 700;
 }
-
-.workflow-tab-subtitle {
-  font-size: var(--text-xs);
-  opacity: 0.75;
-}
-
 .workflow-tab.active {
   background: var(--surface);
   border-color: var(--accent);
@@ -1491,10 +1487,6 @@ footer a {
 
   header {
     padding: var(--space-5) 1rem 1rem;
-  }
-
-  .workflow-tab-subtitle {
-    display: none;
   }
 }
 
@@ -2825,9 +2817,6 @@ kbd {
   max-width: 72ch;
 }
 
-.learn-section li {
-  max-width: 72ch;
-}
 
 .learn-section p + p {
   margin-top: var(--space-3);
@@ -2842,6 +2831,7 @@ kbd {
 
 .learn-section li {
   margin-bottom: 0.4rem;
+  max-width: 72ch;
 }
 
 .learn-section strong {
@@ -3404,56 +3394,13 @@ kbd {
 /* ============================================================
    Upload / capture progress feedback
    ============================================================ */
-
-.upload-progress {
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--surface-sunken);
-  overflow: hidden;
-  margin-top: var(--space-3);
-}
-
-.upload-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: var(--accent);
-  border-radius: var(--radius-full);
-  transition: width var(--duration-base) var(--ease-out);
-}
-
-.processing-note {
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-  text-align: center;
-  margin-top: var(--space-2);
-}
-
 /* ============================================================
    Illustrations
    ============================================================ */
-
-.illustration {
-  width: 100%;
-  max-width: 420px;
-  height: auto;
-  display: block;
-  margin: var(--space-4) auto 0;
-}
-
-.illustration-inline {
-  width: 100%;
-  max-width: 300px;
-  height: auto;
-  display: block;
-  margin: 0 auto;
-}
-
 /* Reserve space so lazily-loaded media never shifts the layout. */
 img[loading="lazy"] {
   background: var(--surface-sunken);
 }
-
-
 
 /* ============================================================
    Camera onboarding, status indicator and capture feedback
@@ -3488,7 +3435,7 @@ img[loading="lazy"] {
   width: 22px;
   height: 22px;
   border-radius: var(--radius-full);
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
   font-size: 0.72rem;
   font-weight: 700;
@@ -3619,4 +3566,37 @@ img[loading="lazy"] {
 
 .learn-callout--warn .learn-callout-title {
   color: var(--warn) !important;
+}
+
+/* ============================================================
+   Skip link
+   ============================================================ */
+
+/* Off-screen until focused, then pinned to the top-left. Uses a real
+   position rather than display:none so it stays in the tab order. */
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  transform: translateY(-120%);
+  padding: 0.7rem 1.2rem;
+  border-radius: 0 0 var(--radius-md) 0;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* The skip target should not draw a focus ring when jumped to - the heading
+   it lands on is the confirmation, and tabindex="-1" is only there to make
+   <main> programmatically focusable. */
+main:focus {
+  outline: none;
 }

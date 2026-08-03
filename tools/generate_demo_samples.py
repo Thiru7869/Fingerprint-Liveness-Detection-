@@ -40,7 +40,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 OUTPUT_DIR = Path("web/demo_samples")
-SIZE = 512
+SIZE = 512          # render resolution
+OUTPUT_SIZE = 384   # shipped resolution
 RNG = np.random.default_rng(20260803)
 
 
@@ -219,6 +220,18 @@ def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     for name, fn, kind, seed in TILES:
         img = _watermark(fn(seed, kind))
+
+        # Rendered at 512 for clean supersampled detail, shipped at 384. The
+        # gallery displays these at ~138 CSS px, so 384 still covers a 2x
+        # display with room to spare, and 512 was pure download weight.
+        img = img.resize((OUTPUT_SIZE, OUTPUT_SIZE), Image.LANCZOS)
+
+        # These are near-monochrome with a slight tint, so a 128-colour
+        # adaptive palette costs nothing visible while cutting PNG size ~75%.
+        # Verified that the halftone dot grid and screen moire - the whole
+        # educational point of the print/screen tiles - survive intact.
+        img = img.quantize(colors=128, method=Image.MEDIANCUT)
+
         path = OUTPUT_DIR / f"{name}.png"
         img.save(path, "PNG", optimize=True)
         print(f"  {path}  ({path.stat().st_size // 1024} KB)")
