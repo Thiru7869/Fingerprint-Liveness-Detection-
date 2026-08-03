@@ -96,6 +96,20 @@
     </nav>
 
 <section class="learn-section"><h2>From capture to verdict</h2><p>Every prediction in this system - CLI, webcam demo, web upload, phone capture - runs through the same code path. There is exactly one implementation of &ldquo;how an image becomes a decision&rdquo;, so no entry point can drift from another.</p></section>
+<section class="learn-section"><h2>Quality gate before scoring</h2><div class="diagram-wrap">
+<svg class="diagram" viewBox="0 0 720 150" role="img" aria-label="Capture quality loop: framing, focus and lighting are checked before a frame is accepted; a failed check returns the user to adjust rather than scoring a bad frame.">
+  <title>Quality gate before scoring</title>
+  <g class="diagram-node"><rect x="8" y="48" width="120" height="54" rx="10"/><text x="68" y="80">Frame</text></g>
+  <g class="diagram-node"><rect x="164" y="48" width="132" height="54" rx="10"/><text x="230" y="72">Quality gate</text><text x="230" y="88" class="diagram-sub">focus &#183; light &#183; size</text></g>
+  <g class="diagram-node diagram-node--accent"><rect x="332" y="48" width="120" height="54" rx="10"/><text x="392" y="80">Accept</text></g>
+  <g class="diagram-node diagram-node--live"><rect x="488" y="48" width="132" height="54" rx="10"/><text x="554" y="72">Score</text><text x="554" y="88" class="diagram-sub">LIVE / SPOOF</text></g>
+  <path class="diagram-arrow" d="M128 75 H164"/>
+  <path class="diagram-arrow" d="M296 75 H332"/>
+  <path class="diagram-arrow" d="M452 75 H488"/>
+  <path class="diagram-arrow" d="M230 102 C230 132 68 132 68 102"/>
+  <text x="149" y="146" class="diagram-sub" text-anchor="middle">too blurry / too dark &#8594; adjust and retry</text>
+</svg>
+</div><p class="diagram-caption">Scoring a blurred or badly lit frame produces a confident number from bad evidence. Rejecting the frame and asking for another is the honest response.</p></section>
 <section class="learn-section"><h2>The inference path</h2><ol class="step-list"><li><span class="step-index" aria-hidden="true">1</span><div><h3>Capture</h3><p>An image arrives from a camera, an upload, or a bundled sample. Nothing is stored.</p></div></li><li><span class="step-index" aria-hidden="true">2</span><div><h3>Preprocess</h3><p>Convert to RGB, resize to 224&times;224 bilinear, scale to [0,1], normalise with ImageNet statistics. Identical at train, validation, test and inference time - no augmentation ever runs here.</p></div></li><li><span class="step-index" aria-hidden="true">3</span><div><h3>Score</h3><p>A forward pass produces logits; softmax yields <code>s = P(LIVE)</code> in [0, 1].</p></div></li><li><span class="step-index" aria-hidden="true">4</span><div><h3>Decide</h3><p>LIVE if <code>s &ge; threshold</code>, else SPOOF - using the threshold calibrated on validation data, never a hardcoded 0.5.</p></div></li><li><span class="step-index" aria-hidden="true">5</span><div><h3>Report</h3><p>Verdict, confidence, raw score and measured latency are returned together, so the decision is auditable rather than opaque.</p></div></li></ol></section>
 <section class="learn-section"><h2>Confidence is not the same as the score</h2><p>The raw score <code>s</code> is always <code>P(LIVE)</code>. Confidence is reported relative to the <em>decision that was made</em>: <code>s</code> when the verdict is LIVE, and <code>1 - s</code> when it's SPOOF. A SPOOF verdict at <code>s = 0.02</code> is a 98%-confident rejection, not a 2%-confident anything. Conflating the two makes rejections look far weaker than they are.</p></section>
 <section class="learn-section"><h2>Refusing to guess</h2><p>If no calibrated threshold exists yet, inference does not fall back to 0.5 - it raises an error and refuses to produce a verdict. An uncalibrated decision is not a weak decision, it's a meaningless one, and silently emitting it would be worse than returning nothing.</p><p>The web layer surfaces this as an honest <em>&ldquo;model not ready&rdquo;</em> state rather than serving predictions that look authoritative and aren't.</p></section>

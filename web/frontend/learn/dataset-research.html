@@ -96,6 +96,32 @@
     </nav>
 
 <section class="learn-section"><h2>Data quality dominates model choice</h2><p>At this scale, the dataset determines the result far more than the architecture does. A larger backbone trained on unrepresentative images will underperform a small one trained on varied, honest captures. That's why most of this project's engineering effort went into collection tooling and verification rather than model search.</p></section>
+<section class="learn-section"><h2>Stratified split by class and attack type</h2><div class="diagram-wrap">
+<svg class="diagram" viewBox="0 0 720 175" role="img" aria-label="Stratified split: every class and attack sub-type is divided across train, validation and test in the same proportions, so no split is missing an attack type.">
+  <title>Stratified split by class and attack type</title>
+  <text x="60" y="30" class="diagram-sub" text-anchor="middle">LIVE</text>
+  <text x="60" y="76" class="diagram-sub" text-anchor="middle">PRINT</text>
+  <text x="60" y="122" class="diagram-sub" text-anchor="middle">SCREEN</text>
+  <g class="split-row">
+    <rect class="split-train" x="110" y="12" width="300" height="26" rx="5"/>
+    <rect class="split-val" x="418" y="12" width="130" height="26" rx="5"/>
+    <rect class="split-test" x="556" y="12" width="150" height="26" rx="5"/>
+  </g>
+  <g class="split-row">
+    <rect class="split-train" x="110" y="58" width="300" height="26" rx="5"/>
+    <rect class="split-val" x="418" y="58" width="130" height="26" rx="5"/>
+    <rect class="split-test" x="556" y="58" width="150" height="26" rx="5"/>
+  </g>
+  <g class="split-row">
+    <rect class="split-train" x="110" y="104" width="300" height="26" rx="5"/>
+    <rect class="split-val" x="418" y="104" width="130" height="26" rx="5"/>
+    <rect class="split-test" x="556" y="104" width="150" height="26" rx="5"/>
+  </g>
+  <text x="260" y="152" class="diagram-sub" text-anchor="middle">train</text>
+  <text x="483" y="152" class="diagram-sub" text-anchor="middle">val (threshold)</text>
+  <text x="631" y="152" class="diagram-sub" text-anchor="middle">test (report once)</text>
+</svg>
+</div><p class="diagram-caption">Splitting on the class alone can leave a whole attack sub-type out of validation, so the threshold gets calibrated against an attack the model never had to face.</p></section>
 <section class="learn-section"><h2>Dataset composition</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th>Class</th><th>Target</th><th>Description</th></tr></thead><tbody><tr><td><strong>LIVE</strong></td><td>40</td><td>Real fingertip captures, varied in angle, lighting, distance and background</td></tr><tr><td><strong>SPOOF &mdash; print</strong></td><td>20</td><td>A live capture printed on paper, then re-photographed</td></tr><tr><td><strong>SPOOF &mdash; screen</strong></td><td>20</td><td>A live capture displayed on a screen, then re-photographed</td></tr></tbody></table></div><p class="hint hint--spaced">30 per class is the assignment floor; 40 is this project's target so the 15% test split isn't vanishingly small.</p></section>
 <section class="learn-section"><h2>Stratified splitting, and why it's not optional</h2><p>The split is 70% train / 15% validation / 15% test, stratified by class <em>and</em> by attack sub-type. With ~80 images, an unlucky random split could place every screen-replay sample in training and none in test - and the reported APCER would then say nothing whatsoever about screen attacks while looking perfectly respectable.</p><p>The split is computed once with a fixed seed and persisted to a manifest, so re-running training or recalibrating a threshold never quietly reshuffles which images count as test data.</p></section>
 <section class="learn-section"><h2>The verification gate</h2><ol class="step-list"><li><span class="step-index" aria-hidden="true">1</span><div><h3>Structure & naming</h3><p>Directory layout and filename prefixes are checked against the exact rules the training pipeline enforces - reused, not reimplemented, so they cannot drift.</p></div></li><li><span class="step-index" aria-hidden="true">2</span><div><h3>Counts & balance</h3><p>Per-class and per-attack-type counts against both the floor and the target.</p></div></li><li><span class="step-index" aria-hidden="true">3</span><div><h3>Blur</h3><p>Laplacian variance flags soft captures for human review.</p></div></li><li><span class="step-index" aria-hidden="true">4</span><div><h3>Near-duplicates</h3><p>Perceptual hashing catches images that would inflate apparent dataset size without adding information.</p></div></li><li><span class="step-index" aria-hidden="true">5</span><div><h3>Resolution & integrity</h3><p>Sub-224px sources and unreadable files are surfaced before training, not during it.</p></div></li><li><span class="step-index" aria-hidden="true">6</span><div><h3>Contamination</h3><p>Any leftover placeholder-named file is a hard failure, so a partially-cleaned directory cannot silently pass.</p></div></li></ol></section>

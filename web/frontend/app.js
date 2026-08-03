@@ -398,6 +398,11 @@ function renderSamples(samples) {
     const img = document.createElement("img");
     img.src = `${API_BASE}/samples/${encodeURIComponent(sample.id)}/image`;
     img.alt = `Sample ${sample.label_hint}`;
+    // Only the first row is above the fold; the rest can wait until scrolled to.
+    img.loading = "lazy";
+    // Decode off the main thread so a gallery of large JPEGs doesn't jank the
+    // page while the user is already scrolling it.
+    img.decoding = "async";
 
     const label = document.createElement("div");
     label.className = "sample-label";

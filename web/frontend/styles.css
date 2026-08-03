@@ -942,10 +942,13 @@ code {
 
 .sample-card img {
   width: 100%;
+  /* Reserves the box before the image arrives, so a lazily-loaded gallery
+     never shifts the layout under the user's cursor. */
   aspect-ratio: 1 / 1;
   object-fit: cover;
   border-radius: var(--radius-sm);
   margin-bottom: var(--space-2);
+  background: var(--surface-sunken);
 }
 
 .sample-card .sample-label {
@@ -2936,6 +2939,55 @@ kbd {
   font-style: italic;
 }
 
+/* Liveness-cue illustration.
+   Deliberately abstract strokes, not a rendering of a real print - nothing
+   here should ever read as a captured sample. */
+
+.cue-ridge {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.cue-blob {
+  fill: var(--accent);
+  opacity: 0.22;
+}
+
+.cue-blob--soft {
+  opacity: 0.12;
+}
+
+.cue-solid {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+/* Stratified-split bars */
+
+.split-row rect {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.split-train {
+  fill: var(--accent);
+  opacity: 0.85;
+}
+
+.split-val {
+  fill: var(--accent);
+  opacity: 0.5;
+}
+
+.split-test {
+  fill: var(--accent);
+  opacity: 0.28;
+}
+
 /* Comparison tables */
 
 .data-table--compare td:first-child {
@@ -3328,7 +3380,4 @@ img[loading="lazy"] {
   background: var(--surface-sunken);
 }
 
-.sample-card img {
-  background: var(--surface-sunken);
-}
 

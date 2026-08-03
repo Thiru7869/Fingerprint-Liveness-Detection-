@@ -96,6 +96,30 @@
     </nav>
 
 <section class="learn-section"><h2>The core problem</h2><p>Fingerprints are not secret. They're left on every surface you touch, they appear in photographs, and they can be lifted, printed, moulded or displayed. Any biometric system that treats a fingerprint <em>image</em> as proof of a fingerprint's <em>owner being present</em> is making an unwarranted leap.</p><p>Fingerprint liveness detection closes that gap by asking whether the ridge pattern in front of the camera belongs to living tissue right now.</p></section>
+<section class="learn-section"><h2>The cues a model learns</h2><div class="diagram-wrap">
+<svg class="diagram" viewBox="0 0 720 170" role="img" aria-label="Three families of liveness cue: ridge texture continuity, moisture and elasticity gradients, and three-dimensional curvature shading.">
+  <title>What separates a live finger from a replica</title>
+  <g class="diagram-node"><rect x="8" y="20" width="216" height="126" rx="12"/>
+    <path class="cue-ridge" d="M40 62 C74 44 118 44 152 62"/>
+    <path class="cue-ridge" d="M40 76 C74 58 118 58 152 76"/>
+    <path class="cue-ridge" d="M40 90 C74 72 118 72 152 90"/>
+    <text x="116" y="122">Ridge continuity</text>
+    <text x="116" y="138" class="diagram-sub">unbroken flow, no dot grid</text>
+  </g>
+  <g class="diagram-node"><rect x="252" y="20" width="216" height="126" rx="12"/>
+    <circle class="cue-blob" cx="330" cy="70" r="26"/>
+    <circle class="cue-blob cue-blob--soft" cx="378" cy="78" r="18"/>
+    <text x="360" y="122">Moisture &#38; elasticity</text>
+    <text x="360" y="138" class="diagram-sub">soft gradients, contact spread</text>
+  </g>
+  <g class="diagram-node"><rect x="496" y="20" width="216" height="126" rx="12"/>
+    <path class="cue-solid" d="M566 96 C566 52 642 52 642 96 Z"/>
+    <path class="cue-ridge" d="M572 92 C580 66 628 66 636 92"/>
+    <text x="604" y="122">3D curvature</text>
+    <text x="604" y="138" class="diagram-sub">shading falls off at the edges</text>
+  </g>
+</svg>
+</div><p class="diagram-caption">Liveness is not one signal. A replica usually fails several of these at once, which is why a texture model generalises better than any single hand-written rule.</p></section>
 <section class="learn-section"><h2>What the model actually learns</h2><div class="learn-card-grid"><div class="learn-card"><h3>Ridge continuity & depth</h3><p>Real skin has three-dimensional ridge structure that scatters light unevenly. A flat reproduction does not.</p></div><div class="learn-card"><h3>Print artefacts</h3><p>Halftone dot patterns, ink bleed, and paper fibre texture that never appear on skin.</p></div><div class="learn-card"><h3>Screen artefacts</h3><p>Moir&eacute; interference, pixel grid structure, backlight uniformity and specular glare.</p></div><div class="learn-card"><h3>Perspiration & elasticity</h3><p>Subtle moisture and deformation cues present in live tissue, absent in a static artefact.</p></div></div></section>
 <section class="learn-section"><h2>Contact vs contactless capture</h2><div class="table-scroll"><table class="data-table data-table--compare"><thead><tr><th></th><th>Contact scanner</th><th>Contactless (camera)</th></tr></thead><tbody><tr><td>Image source</td><td>Direct sensor contact (optical, capacitive, ultrasonic)</td><td>Standard camera at a distance</td></tr><tr><td>Consistency</td><td>Highly controlled and repeatable</td><td>Varies with lighting, angle, distance, background</td></tr><tr><td>Extra PAD signals</td><td>Capacitance, temperature, pulse available</td><td>Visual texture cues only</td></tr><tr><td>Attack surface</td><td>Moulds, gelatin, latex overlays</td><td>Printed photos, screen replays, moulds</td></tr><tr><td>Used by this project</td><td>No</td><td><strong>Yes</strong> &mdash; phone/webcam capture</td></tr></tbody></table></div><p class="hint hint--spaced">This project targets the contactless case, which has fewer signals available and is correspondingly harder.</p></section>
 <section class="learn-section"><h2>How this project approaches it</h2><p>A MobileNetV3-Small backbone, ImageNet-pretrained and fully fine-tuned (not a frozen-feature linear probe), classifies 224&times;224 RGB captures into LIVE and SPOOF. Augmentation is deliberately constrained: rotation, mild brightness/contrast jitter, flips, small crops and light sensor noise - but nothing that would destroy the very texture cues the model needs. Heavy blur or grayscale conversion would erase print dots and screen moir&eacute; along with the noise.</p></section>

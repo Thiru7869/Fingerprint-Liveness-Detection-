@@ -104,6 +104,111 @@ DIAGRAM_ARCHITECTURE = """
 """
 
 
+DIAGRAM_LIVENESS_CUES = """
+<svg class="diagram" viewBox="0 0 720 170" role="img" aria-label="Three families of liveness cue: ridge texture continuity, moisture and elasticity gradients, and three-dimensional curvature shading.">
+  <title>What separates a live finger from a replica</title>
+  <g class="diagram-node"><rect x="8" y="20" width="216" height="126" rx="12"/>
+    <path class="cue-ridge" d="M40 62 C74 44 118 44 152 62"/>
+    <path class="cue-ridge" d="M40 76 C74 58 118 58 152 76"/>
+    <path class="cue-ridge" d="M40 90 C74 72 118 72 152 90"/>
+    <text x="116" y="122">Ridge continuity</text>
+    <text x="116" y="138" class="diagram-sub">unbroken flow, no dot grid</text>
+  </g>
+  <g class="diagram-node"><rect x="252" y="20" width="216" height="126" rx="12"/>
+    <circle class="cue-blob" cx="330" cy="70" r="26"/>
+    <circle class="cue-blob cue-blob--soft" cx="378" cy="78" r="18"/>
+    <text x="360" y="122">Moisture &#38; elasticity</text>
+    <text x="360" y="138" class="diagram-sub">soft gradients, contact spread</text>
+  </g>
+  <g class="diagram-node"><rect x="496" y="20" width="216" height="126" rx="12"/>
+    <path class="cue-solid" d="M566 96 C566 52 642 52 642 96 Z"/>
+    <path class="cue-ridge" d="M572 92 C580 66 628 66 636 92"/>
+    <text x="604" y="122">3D curvature</text>
+    <text x="604" y="138" class="diagram-sub">shading falls off at the edges</text>
+  </g>
+</svg>
+"""
+
+DIAGRAM_CAPTURE_LOOP = """
+<svg class="diagram" viewBox="0 0 720 150" role="img" aria-label="Capture quality loop: framing, focus and lighting are checked before a frame is accepted; a failed check returns the user to adjust rather than scoring a bad frame.">
+  <title>Quality gate before scoring</title>
+  <g class="diagram-node"><rect x="8" y="48" width="120" height="54" rx="10"/><text x="68" y="80">Frame</text></g>
+  <g class="diagram-node"><rect x="164" y="48" width="132" height="54" rx="10"/><text x="230" y="72">Quality gate</text><text x="230" y="88" class="diagram-sub">focus &#183; light &#183; size</text></g>
+  <g class="diagram-node diagram-node--accent"><rect x="332" y="48" width="120" height="54" rx="10"/><text x="392" y="80">Accept</text></g>
+  <g class="diagram-node diagram-node--live"><rect x="488" y="48" width="132" height="54" rx="10"/><text x="554" y="72">Score</text><text x="554" y="88" class="diagram-sub">LIVE / SPOOF</text></g>
+  <path class="diagram-arrow" d="M128 75 H164"/>
+  <path class="diagram-arrow" d="M296 75 H332"/>
+  <path class="diagram-arrow" d="M452 75 H488"/>
+  <path class="diagram-arrow" d="M230 102 C230 132 68 132 68 102"/>
+  <text x="149" y="146" class="diagram-sub" text-anchor="middle">too blurry / too dark &#8594; adjust and retry</text>
+</svg>
+"""
+
+DIAGRAM_DEFENCE_LAYERS = """
+<svg class="diagram" viewBox="0 0 720 190" role="img" aria-label="Defence in depth: presentation attack detection is one layer among capture integrity, liveness, matching and transaction-level controls. No single layer is sufficient alone.">
+  <title>PAD is one layer, not the whole defence</title>
+  <g class="diagram-node"><rect x="120" y="8" width="480" height="34" rx="8"/><text x="360" y="30">Transaction controls &#183; rate limits, step-up auth</text></g>
+  <g class="diagram-node"><rect x="100" y="50" width="520" height="34" rx="8"/><text x="360" y="72">Fingerprint matching &#183; is it the right person?</text></g>
+  <g class="diagram-node diagram-node--accent"><rect x="80" y="92" width="560" height="38" rx="8"/><text x="360" y="110">Presentation attack detection</text><text x="360" y="124" class="diagram-sub">is this a real finger, or a print / screen?</text></g>
+  <g class="diagram-node"><rect x="100" y="138" width="520" height="34" rx="8"/><text x="360" y="160">Capture integrity &#183; trusted sensor, signed frames</text></g>
+</svg>
+"""
+
+DIAGRAM_DEPLOYMENT = """
+<svg class="diagram" viewBox="0 0 720 165" role="img" aria-label="Deployment topology: a client sends a captured image over TLS to the API, which runs the model in process and returns a score and verdict. The image is not retained.">
+  <title>Deployment topology</title>
+  <g class="diagram-node"><rect x="8" y="52" width="140" height="60" rx="10"/><text x="78" y="78">Client</text><text x="78" y="94" class="diagram-sub">browser / device</text></g>
+  <g class="diagram-node diagram-node--accent"><rect x="248" y="52" width="180" height="60" rx="10"/><text x="338" y="78">Inference API</text><text x="338" y="94" class="diagram-sub">model in process</text></g>
+  <g class="diagram-node diagram-node--live"><rect x="528" y="52" width="176" height="60" rx="10"/><text x="616" y="78">Verdict + score</text><text x="616" y="94" class="diagram-sub">threshold applied</text></g>
+  <path class="diagram-arrow" d="M148 82 H248"/>
+  <path class="diagram-arrow" d="M428 82 H528"/>
+  <text x="198" y="44" class="diagram-sub" text-anchor="middle">TLS</text>
+  <text x="338" y="140" class="diagram-sub" text-anchor="middle">image held in memory for the request only &#8212; not written to disk</text>
+</svg>
+"""
+
+DIAGRAM_SPLIT = """
+<svg class="diagram" viewBox="0 0 720 175" role="img" aria-label="Stratified split: every class and attack sub-type is divided across train, validation and test in the same proportions, so no split is missing an attack type.">
+  <title>Stratified split by class and attack type</title>
+  <text x="60" y="30" class="diagram-sub" text-anchor="middle">LIVE</text>
+  <text x="60" y="76" class="diagram-sub" text-anchor="middle">PRINT</text>
+  <text x="60" y="122" class="diagram-sub" text-anchor="middle">SCREEN</text>
+  <g class="split-row">
+    <rect class="split-train" x="110" y="12" width="300" height="26" rx="5"/>
+    <rect class="split-val" x="418" y="12" width="130" height="26" rx="5"/>
+    <rect class="split-test" x="556" y="12" width="150" height="26" rx="5"/>
+  </g>
+  <g class="split-row">
+    <rect class="split-train" x="110" y="58" width="300" height="26" rx="5"/>
+    <rect class="split-val" x="418" y="58" width="130" height="26" rx="5"/>
+    <rect class="split-test" x="556" y="58" width="150" height="26" rx="5"/>
+  </g>
+  <g class="split-row">
+    <rect class="split-train" x="110" y="104" width="300" height="26" rx="5"/>
+    <rect class="split-val" x="418" y="104" width="130" height="26" rx="5"/>
+    <rect class="split-test" x="556" y="104" width="150" height="26" rx="5"/>
+  </g>
+  <text x="260" y="152" class="diagram-sub" text-anchor="middle">train</text>
+  <text x="483" y="152" class="diagram-sub" text-anchor="middle">val (threshold)</text>
+  <text x="631" y="152" class="diagram-sub" text-anchor="middle">test (report once)</text>
+</svg>
+"""
+
+DIAGRAM_METRIC_FLOW = """
+<svg class="diagram" viewBox="0 0 720 185" role="img" aria-label="The confusion matrix yields APCER and BPCER; sweeping the threshold across all operating points yields the EER and the AUC.">
+  <title>Where each metric comes from</title>
+  <g class="diagram-node"><rect x="8" y="60" width="164" height="64" rx="10"/><text x="90" y="86">Confusion matrix</text><text x="90" y="102" class="diagram-sub">at one threshold</text></g>
+  <g class="diagram-node diagram-node--danger"><rect x="232" y="16" width="188" height="56" rx="10"/><text x="326" y="40">APCER</text><text x="326" y="56" class="diagram-sub">spoofs accepted as live</text></g>
+  <g class="diagram-node diagram-node--live"><rect x="232" y="110" width="188" height="56" rx="10"/><text x="326" y="134">BPCER</text><text x="326" y="150" class="diagram-sub">live users wrongly rejected</text></g>
+  <g class="diagram-node diagram-node--accent"><rect x="484" y="60" width="228" height="64" rx="10"/><text x="598" y="84">EER &#38; AUC</text><text x="598" y="102" class="diagram-sub">sweep every threshold</text></g>
+  <path class="diagram-arrow" d="M172 82 C202 82 202 44 232 44"/>
+  <path class="diagram-arrow" d="M172 102 C202 102 202 138 232 138"/>
+  <path class="diagram-arrow" d="M420 44 C452 44 452 82 484 82"/>
+  <path class="diagram-arrow" d="M420 138 C452 138 452 102 484 102"/>
+</svg>
+"""
+
+
 def section(title: str, body: str) -> dict:
     return {"type": "prose", "title": title, "body": body}
 
@@ -228,6 +333,8 @@ TOPICS: dict[str, dict] = {
                 "<p>Fingerprint liveness detection closes that gap by asking whether the ridge pattern in front of the "
                 "camera belongs to living tissue right now.</p>",
             ),
+            diagram("The cues a model learns", DIAGRAM_LIVENESS_CUES,
+                    "Liveness is not one signal. A replica usually fails several of these at once, which is why a texture model generalises better than any single hand-written rule."),
             cards(
                 "What the model actually learns",
                 [
@@ -292,6 +399,8 @@ TOPICS: dict[str, dict] = {
                 "same code path. There is exactly one implementation of &ldquo;how an image becomes a decision&rdquo;, "
                 "so no entry point can drift from another.</p>",
             ),
+            diagram("Quality gate before scoring", DIAGRAM_CAPTURE_LOOP,
+                    "Scoring a blurred or badly lit frame produces a confident number from bad evidence. Rejecting the frame and asking for another is the honest response."),
             steps(
                 "The inference path",
                 [
@@ -477,6 +586,8 @@ TOPICS: dict[str, dict] = {
                 "<p>PAD does <em>not</em> address stolen templates, compromised endpoints, replayed network traffic, or "
                 "coerced genuine users. Those need different controls.</p>",
             ),
+            diagram("PAD is one layer, not the whole defence", DIAGRAM_DEFENCE_LAYERS,
+                    "PAD answers \u201cis this a real finger?\u201d It does not answer \u201cis this the right person?\u201d or \u201cshould this transaction proceed?\u201d Treating it as a complete defence is a design error."),
             cards(
                 "What it adds",
                 [
@@ -545,6 +656,8 @@ TOPICS: dict[str, dict] = {
                 "<p>Anywhere a biometric decision carries real consequence and the capture device isn't physically "
                 "supervised. The less control you have over the capture environment, the more a liveness gate matters.</p>",
             ),
+            diagram("Deployment topology", DIAGRAM_DEPLOYMENT,
+                    "The captured image lives in memory for the duration of the request and is not written to disk, which keeps the deployment out of biometric-retention scope."),
             cards(
                 "Representative use cases",
                 [
@@ -615,6 +728,8 @@ TOPICS: dict[str, dict] = {
                 "captures. That's why most of this project's engineering effort went into collection tooling and "
                 "verification rather than model search.</p>",
             ),
+            diagram("Stratified split by class and attack type", DIAGRAM_SPLIT,
+                    "Splitting on the class alone can leave a whole attack sub-type out of validation, so the threshold gets calibrated against an attack the model never had to face."),
             table(
                 "Dataset composition",
                 ["Class", "Target", "Description"],
@@ -688,6 +803,8 @@ TOPICS: dict[str, dict] = {
                 "devices, new lighting, new attack techniques. Analytics is how you notice a spoof rate climbing or a "
                 "confidence distribution flattening <em>before</em> it becomes an incident.</p>",
             ),
+            diagram("Where each metric comes from", DIAGRAM_METRIC_FLOW,
+                    "APCER and BPCER describe one chosen operating point. EER and AUC describe the model across all of them - they answer different questions and neither replaces the other."),
             table(
                 "What is recorded per detection",
                 ["Field", "Purpose"],
