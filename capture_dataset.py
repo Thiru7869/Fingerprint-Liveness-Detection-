@@ -31,13 +31,12 @@ them (many fixed-focus webcams do not; a reported -1 typically means
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 
 import cv2
 
-from src.dataset import IMAGE_EXTENSIONS
+from capture_utils import next_capture_index, save_captured_image
 from src.utils import setup_logging
 
 _WINDOW_NAME = "Dataset Capture  (SPACE/c = capture, q = quit)"
@@ -78,25 +77,6 @@ def parse_args() -> argparse.Namespace:
         help="Stop automatically after this many NEW captures this run (default: unlimited, quit with 'q')",
     )
     return parser.parse_args()
-
-
-def _next_index(output_dir: Path, prefix: str) -> int:
-    """Return the next free '{prefix}_NNN' index by scanning existing files.
-
-    Only files whose stem exactly matches '{prefix}_<digits>' count - unrelated
-    files already sitting in the same directory (e.g. a prior trial batch
-    named differently) never affect numbering or get overwritten.
-    """
-    pattern = re.compile(rf"^{re.escape(prefix)}_(\d+)$")
-    highest = 0
-    if output_dir.is_dir():
-        for path in output_dir.iterdir():
-            if not path.is_file() or path.suffix.lower() not in IMAGE_EXTENSIONS:
-                continue
-            match = pattern.match(path.stem)
-            if match:
-                highest = max(highest, int(match.group(1)))
-    return highest + 1
 
 
 _CANDIDATE_RESOLUTIONS_DESC = sorted(_CANDIDATE_RESOLUTIONS, key=lambda size: size[0] * size[1], reverse=True)
@@ -225,7 +205,6 @@ def main() -> int:
     )
     print(f"Selected resolution: {actual_width}x{actual_height}")
 
-    next_index = _next_index(output_dir, args.prefix)
     captured_this_run = 0
     consecutive_failed_reads = 0
 
@@ -242,11 +221,13 @@ def main() -> int:
                 continue
             consecutive_failed_reads = 0
 
-            filename = f"{args.prefix}_{next_index:03d}.jpg"
-            destination = output_dir / filename
+            # Preview only - next_capture_index() is re-scanned fresh each frame (cheap, a
+            # small directory listing) so the overlay always reflects reality, including if
+            # a file appears in output_dir some other way mid-session.
+            preview_filename = f"{args.prefix}_{next_capture_index(output_dir, args.prefix):03d}.jpg"
 
             display_frame = frame.copy()
-            _overlay_status(display_frame, filename, captured_this_run, args.count)
+            _overlay_status(display_frame, preview_filename, captured_this_run, args.count)
             cv2.imshow(_WINDOW_NAME, display_frame)
 
             key = cv2.waitKey(1) & 0xFF
@@ -255,21 +236,17 @@ def main() -> int:
                 break
 
             if key in (ord(" "), ord("c")):
-                if destination.exists():
-                    # _next_index already prevents this in normal use; guarded
-                    # anyway in case a file with the same name was dropped in
-                    # mid-session, so an existing file can never be overwritten.
-                    logger.error("Refusing to overwrite existing file: %s", destination)
-                    print(f"Error: '{destination}' already exists - skipping this index.", file=sys.stderr)
-                    next_index += 1
+                # Save the raw, un-annotated frame - never the overlaid preview copy.
+                encode_ok, encoded = cv2.imencode(".jpg", frame)
+                if not encode_ok:
+                    logger.error("Failed to encode captured frame as JPEG; skipping this capture.")
+                    print("Error: failed to encode captured frame - try again.", file=sys.stderr)
                     continue
 
-                # Save the raw, un-annotated frame - never the overlaid preview copy.
-                cv2.imwrite(str(destination), frame)
+                destination = save_captured_image(encoded.tobytes(), args.prefix, output_dir)
                 print(f"Saved: {destination}  ({frame.shape[1]}x{frame.shape[0]})")
                 logger.info("Saved capture: %s (%dx%d)", destination, frame.shape[1], frame.shape[0])
                 captured_this_run += 1
-                next_index += 1
 
                 if args.count is not None and captured_this_run >= args.count:
                     logger.info("Reached target count of %d captures for this run.", args.count)

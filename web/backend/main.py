@@ -16,22 +16,22 @@ instructions.
 
 from __future__ import annotations
 
-import io
 from pathlib import Path
 from typing import List
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 from pydantic import BaseModel
 
 from src.inference import InferenceError, predict_image
+from web.backend import capture
 from web.backend.inference_service import InferenceService
+from web.backend.uploads import read_upload_as_image
 
 _FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
-_ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/jpg", "image/png"}
 
 app = FastAPI(title="Fingerprint Liveness Detection API", version="1.0.0")
 app.add_middleware(
@@ -61,19 +61,6 @@ class SampleInfo(BaseModel):
     id: str
     label_hint: str
     filename: str
-
-
-def _read_upload_as_image(contents: bytes, content_type: "str | None") -> Image.Image:
-    if content_type not in _ALLOWED_CONTENT_TYPES:
-        raise HTTPException(
-            status_code=415, detail=f"Unsupported content type '{content_type}'. Upload a JPG or PNG image."
-        )
-    try:
-        image = Image.open(io.BytesIO(contents))
-        image.load()
-        return image
-    except UnidentifiedImageError as exc:
-        raise HTTPException(status_code=400, detail="Uploaded file is not a valid image.") from exc
 
 
 def _run_prediction(image: Image.Image) -> PredictionResponse:
@@ -118,7 +105,7 @@ async def predict_endpoint(file: UploadFile = File(...)) -> PredictionResponse:
     webcam-specific endpoint or logic exists).
     """
     contents = await file.read()
-    image = _read_upload_as_image(contents, file.content_type)
+    image = read_upload_as_image(contents, file.content_type)
     return _run_prediction(image)
 
 
@@ -147,6 +134,14 @@ def get_sample_image(sample_id: str) -> FileResponse:
         raise HTTPException(status_code=404, detail=f"Unknown sample id '{sample_id}'.")
     return FileResponse(sample_path)
 
+
+@app.get("/collect")
+def collect_page_redirect() -> RedirectResponse:
+    """Convenience redirect so the prettier /collect URL works, not just /collect.html directly."""
+    return RedirectResponse(url="/collect.html")
+
+
+app.include_router(capture.router)
 
 # Mounted last so the /api/* routes above always take precedence over static file serving.
 app.mount("/", StaticFiles(directory=str(_FRONTEND_DIR), html=True), name="frontend")
