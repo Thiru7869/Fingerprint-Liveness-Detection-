@@ -16,6 +16,7 @@ instructions.
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import List
@@ -31,7 +32,7 @@ from pydantic import BaseModel
 # it pulls in torch (~37s), and importing it at module scope meant uvicorn
 # could not serve even a static page until that finished. See
 # web/backend/inference_service.py's module docstring.
-from web.backend import capture
+from web.backend import analytics, capture
 from web.backend.inference_service import InferenceService
 from web.backend.uploads import read_upload_as_image
 
@@ -82,7 +83,7 @@ class SampleInfo(BaseModel):
     filename: str
 
 
-def _run_prediction(image: Image.Image) -> PredictionResponse:
+def _run_prediction(image: Image.Image, source: str = "upload") -> PredictionResponse:
     # Blocks on the first call if the background warm-up hasn't finished -
     # correct behaviour: a prediction genuinely cannot proceed without the model.
     service.ensure_loaded()
@@ -102,12 +103,42 @@ def _run_prediction(image: Image.Image) -> PredictionResponse:
     except InferenceError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+    _record_detection(result, source)
+
     return PredictionResponse(
         prediction=result.label.upper(),
         confidence=round(result.confidence, 4),
         score=round(result.score, 4),
         inference_time_ms=round(result.latency_ms, 2),
     )
+
+
+def _record_detection(result, source: str) -> None:
+    """Persist detection metadata for the analytics dashboard.
+
+    Deliberately best-effort: history is a supporting feature, so a
+    database problem must never turn a successful prediction into a failed
+    request. Only the model's output is stored - the image itself is never
+    persisted (see web/backend/db/models.py).
+    """
+    try:
+        from web.backend.db.models import DetectionDocument
+        from web.backend.db.repositories import detections as detection_repo
+
+        detection_repo.record(
+            DetectionDocument(
+                prediction=result.label.upper(),
+                score=result.score,
+                confidence=result.confidence,
+                threshold=service.threshold or 0.0,
+                latency_ms=result.latency_ms,
+                source=source,
+                model_backbone="mobilenet_v3_small",
+                model_version=app.version,
+            )
+        )
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger("liveness_pad").debug("Detection not recorded: %s", exc)
 
 
 @app.get("/api/health", response_model=HealthResponse)
@@ -160,7 +191,7 @@ def predict_sample(sample_id: str) -> PredictionResponse:
         raise HTTPException(status_code=404, detail=f"Unknown sample id '{sample_id}'.")
     with Image.open(sample_path) as image:
         image.load()
-        return _run_prediction(image)
+        return _run_prediction(image, source="sample")
 
 
 @app.get("/api/samples/{sample_id}/image")
@@ -179,6 +210,7 @@ def collect_page_redirect() -> RedirectResponse:
 
 
 app.include_router(capture.router)
+app.include_router(analytics.router)
 
 # Mounted last so the /api/* routes above always take precedence over static file serving.
 app.mount("/", StaticFiles(directory=str(_FRONTEND_DIR), html=True), name="frontend")

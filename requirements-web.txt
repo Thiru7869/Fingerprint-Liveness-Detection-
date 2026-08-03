@@ -9,3 +9,4 @@ uvicorn[standard]>=0.29,<1.0
 python-multipart>=0.0.9
 httpx2>=2.0  # required by fastapi.testclient.TestClient (tests/test_web_api.py); not used by the running app itself
 qrcode[pil]>=7.4  # server-side QR PNG generation for the /collect phone-handoff flow; uses Pillow, already a dependency
+pymongo>=4.6  # MongoDB Atlas driver; the app runs without it (demo mode) but persistence needs it

@@ -15,6 +15,11 @@ outputs/
 # named directly as a privacy risk in RISKS_AND_LIMITATIONS.md section 3.11.
 data/
 
+# Secrets - .env.example is committed as the template, .env never is
+.env
+.env.local
+.env.*.local
+
 # OS
 .DS_Store
 Thumbs.db
