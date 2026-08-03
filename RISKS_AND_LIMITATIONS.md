@@ -92,7 +92,7 @@ Covers dataset, model, calibration, computational, reproducibility, ethical, and
 
 - **Description:** Beyond threshold-sweep granularity (Section 3.6), the small test set (12 images) means reported APCER/BPCER/EER values are drawn from a coarse discrete distribution — reportable values cluster around multiples of `1/12`.
 - **Impact:** Precise-looking metric values (e.g., "APCER = 8.33%") should be read as "1 out of 12 spoof images accepted," not as a statistically precise population rate.
-- **Mitigation:** `report.pdf` is written to reference the underlying counts (from the confusion matrix, `METRICS.md` §4.7's emphasis on counts over bare percentages) alongside every percentage figure, so this resolution limit is visible rather than hidden behind a decimal-precision percentage.
+- **Mitigation:** `report.pdf` is written to reference the underlying counts (from the confusion matrix, `METRICS.md` §4.7's emphasis on counts over bare percentages) alongside every percentage figure, so this resolution limit is visible rather than hidden behind a decimal-precision percentage. `liveness_eval.py` additionally reports a bootstrap 95% confidence interval alongside every APCER/BPCER point estimate (`src/metrics.py::bootstrap_confidence_interval()`, `EVALUATION_PLAN.md` §11b, `TRAINING_IMPROVEMENTS_ANALYSIS.md` §4) — this turns the coarse-resolution caveat into a quantified interval a reader can act on, rather than a qualitative warning alone.
 
 #### 3.14 Future Improvements (Within Assignment Context)
 

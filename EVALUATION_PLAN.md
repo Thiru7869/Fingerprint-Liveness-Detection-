@@ -86,6 +86,16 @@ Evaluation runs calibration first (Step C) because the calibrated threshold is a
 - Mean wall-clock time for a single forward pass (preprocessing + model inference, excluding one-time model-loading cost) is measured across all test images on CPU, and averaged.
 - Reported in `metrics.json` and validated against the <500 ms budget (`REQUIREMENTS.md` NFR-1).
 
+### 11a. Per-Attack-Type APCER Breakdown (added — `TRAINING_IMPROVEMENTS_ANALYSIS.md` §4)
+
+- `src/metrics.py::compute_apcer_by_attack_type()` groups test-set SPOOF samples by attack sub-type (`print` / `screen`, from `src/dataset.py::infer_attack_type()` — the exact filename-prefix rule already used to build the manifest, never reimplemented) and reports APCER separately per group.
+- Rationale: a single pooled APCER can hide a model that defends well against one attack type while being nearly blind to another (assignment report question 5, `RISKS_AND_LIMITATIONS.md` §3.13's small-test-set caveat applies per-subgroup even more sharply than to the pooled number). This is diagnostic, not a new operating point — the single calibrated threshold `t*` still governs the deployed decision; the breakdown only explains *which* attack type is driving the pooled APCER.
+
+### 11b. Bootstrap Confidence Intervals (added — `TRAINING_IMPROVEMENTS_ANALYSIS.md` §4)
+
+- `src/metrics.py::bootstrap_confidence_interval()` resamples the LIVE and SPOOF test scores independently, with replacement, 2000 times (seeded, `seed=42`, for reproducibility), recomputes APCER/BPCER at `t*` each time, and reports the 95% percentile interval for each.
+- Rationale: the assignment's test split is small by construction (`DATASET_STRATEGY.md` §6); a point-estimate APCER of, say, 5% means something very different with a `[2%, 8%]` interval than with a `[0%, 35%]` interval. Reporting the interval alongside the point estimate is standard practice for small-sample biometric evaluation and directly strengthens `report.pdf`'s honesty about what the numbers do and don't support.
+
 ### 12. Reporting Strategy
 
 All test-set results are serialized into a single `outputs/metrics/metrics.json`:
@@ -100,7 +110,10 @@ All test-set results are serialized into a single `outputs/metrics/metrics.json`
     "eer_threshold": 0.00,
     "auc": 0.00,
     "mean_inference_latency_ms": 0.00,
-    "confusion_matrix": {"tp": 0, "fn": 0, "fp": 0, "tn": 0}
+    "confusion_matrix": {"tp": 0, "fn": 0, "fp": 0, "tn": 0},
+    "apcer_by_attack_type": {"print": 0.00, "screen": 0.00},
+    "apcer_ci_95": [0.00, 0.00],
+    "bpcer_ci_95": [0.00, 0.00]
   },
   "calibration": {
     "eer": 0.00,
@@ -111,7 +124,7 @@ All test-set results are serialized into a single `outputs/metrics/metrics.json`
 }
 ```
 
-`report.pdf` draws every quoted number directly from this file (`REQUIREMENTS.md` DOC-1) — no figure in the report is computed independently of this JSON.
+`report.pdf` draws every quoted number directly from this file (`REQUIREMENTS.md` DOC-1) — no figure in the report is computed independently of this JSON. `apcer_by_attack_type`, `apcer_ci_95`, and `bpcer_ci_95` are additive keys (§11a, §11b); every pre-existing key and its meaning is unchanged.
 
 ### 13. Visualization Strategy
 

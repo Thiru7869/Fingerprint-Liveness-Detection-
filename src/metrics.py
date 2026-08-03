@@ -206,3 +206,85 @@ def mean_latency_ms(latencies_ms: Sequence[float]) -> float:
     if len(latencies_ms) == 0:
         raise ValueError("latencies_ms must be non-empty")
     return float(np.mean(np.asarray(latencies_ms, dtype=float)))
+
+
+def bootstrap_confidence_interval(
+    scores: Sequence[float],
+    labels: Sequence[int],
+    threshold: float,
+    num_bootstrap: int = 2000,
+    confidence: float = 0.95,
+    seed: int = 42,
+) -> dict[str, tuple[float, float]]:
+    """Bootstrap-resampled confidence intervals for APCER and BPCER at a fixed threshold.
+
+    Small test/validation sets (RISKS_AND_LIMITATIONS.md section 3.13) make a
+    single point estimate of APCER/BPCER easy to over-read as more precise
+    than it actually is. This resamples the LIVE and SPOOF score sets
+    independently, with replacement, `num_bootstrap` times, recomputes
+    APCER/BPCER on each resample, and returns the percentile interval - a
+    standard, model-free way to quantify that uncertainty
+    (TRAINING_IMPROVEMENTS_ANALYSIS.md), without requiring more real data to
+    do so. Deterministic given `seed` (reproducibility, REQUIREMENTS.md RR-1).
+    """
+    scores_arr, labels_arr = _validate_inputs(scores, labels)
+    live_scores = scores_arr[labels_arr == LIVE_LABEL]
+    spoof_scores = scores_arr[labels_arr == SPOOF_LABEL]
+
+    if live_scores.size == 0 or spoof_scores.size == 0:
+        raise ValueError("bootstrap requires at least one LIVE and one SPOOF sample")
+    if num_bootstrap < 1:
+        raise ValueError(f"num_bootstrap must be >= 1, got {num_bootstrap}")
+    if not (0.0 < confidence < 1.0):
+        raise ValueError(f"confidence must be in (0.0, 1.0), got {confidence}")
+
+    rng = np.random.default_rng(seed)
+    apcer_samples = np.empty(num_bootstrap)
+    bpcer_samples = np.empty(num_bootstrap)
+
+    for i in range(num_bootstrap):
+        resampled_live = rng.choice(live_scores, size=live_scores.size, replace=True)
+        resampled_spoof = rng.choice(spoof_scores, size=spoof_scores.size, replace=True)
+        bpcer_samples[i] = np.mean(resampled_live < threshold)
+        apcer_samples[i] = np.mean(resampled_spoof >= threshold)
+
+    alpha = (1.0 - confidence) / 2.0
+    return {
+        "apcer_ci": (float(np.quantile(apcer_samples, alpha)), float(np.quantile(apcer_samples, 1.0 - alpha))),
+        "bpcer_ci": (float(np.quantile(bpcer_samples, alpha)), float(np.quantile(bpcer_samples, 1.0 - alpha))),
+    }
+
+
+def compute_apcer_by_attack_type(
+    scores: Sequence[float],
+    labels: Sequence[int],
+    attack_types: Sequence[str],
+    threshold: float,
+) -> dict[str, float]:
+    """APCER computed separately per SPOOF attack sub-type (e.g. 'print' vs 'screen').
+
+    A single aggregate APCER can hide large differences between attack types
+    (METRICS.md section 4.5's documented limitation; assignment report
+    question 5 asks exactly this). Applies the same APCER definition
+    (fraction of that subgroup's SPOOF images with score >= threshold,
+    METRICS.md section 4.5) to each subgroup independently, using real
+    labeled test data instead of speculation.
+    """
+    scores_arr, labels_arr = _validate_inputs(scores, labels)
+    attack_types_arr = np.asarray(attack_types)
+
+    if attack_types_arr.shape != labels_arr.shape:
+        raise ValueError(
+            f"attack_types must have the same shape as scores/labels, got {attack_types_arr.shape} vs {labels_arr.shape}"
+        )
+
+    spoof_mask = labels_arr == SPOOF_LABEL
+    distinct_attack_types = sorted(set(attack_types_arr[spoof_mask].tolist()))
+    if not distinct_attack_types:
+        raise ValueError("no SPOOF samples present; cannot compute a per-attack-type APCER breakdown")
+
+    breakdown: dict[str, float] = {}
+    for attack_type in distinct_attack_types:
+        subgroup_scores = scores_arr[spoof_mask & (attack_types_arr == attack_type)]
+        breakdown[attack_type] = float(np.mean(subgroup_scores >= threshold))
+    return breakdown

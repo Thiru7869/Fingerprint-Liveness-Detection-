@@ -102,6 +102,7 @@ fingerprint-liveness-pad/
 | File | Purpose |
 |------|---------|
 | `PROJECT_PLAN.md` … `PROJECT_STRUCTURE.md` | The seven planning documents; read-only reference for implementation, never modified once implementation begins. |
+| `TRAINING_IMPROVEMENTS_ANALYSIS.md` | Post-implementation investigation memo: root-cause analysis of a reported model-quality issue and the additive training/evaluation-pipeline improvements made in response. Not one of the seven frozen planning documents — it documents an amendment cycle, dated after initial implementation, and is itself cross-referenced from the planning docs it amended (`TRAINING_PIPELINE.md`, `DATASET_STRATEGY.md`, `METRICS.md`, `EVALUATION_PLAN.md`, `RISKS_AND_LIMITATIONS.md`). |
 | `README.md` | Entry-point documentation: what the project is, how to install dependencies, how to run the three deliverable scripts, and pointers to the planning docs and `report.pdf`. |
 | `requirements.txt` | Pinned Python dependencies (`REQUIREMENTS.md` §5). |
 | `.gitignore` | Excludes `data/processed/`, `outputs/` (except the deliverable copies described below, if the project chooses to track those explicitly), and standard Python artifacts (`__pycache__/`, `.venv/`). |
@@ -166,6 +167,9 @@ training:
   epochs: 20
   optimizer: "adam"
   learning_rate: 0.001
+  weight_decay: 0.0001         # Adam L2 regularization; 0.0 reproduces the original unregularized loop (TRAINING_IMPROVEMENTS_ANALYSIS.md)
+  label_smoothing: 0.05        # CrossEntropyLoss label smoothing; 0.0 reproduces the original loss exactly
+  early_stopping_patience: null   # null disables early stopping (default); int enables it, floor-guarded at epoch 20 regardless of value
 
 calibration:
   target_bpcer: 0.03

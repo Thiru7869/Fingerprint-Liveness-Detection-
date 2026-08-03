@@ -12,7 +12,9 @@ import pytest
 from src.metrics import (
     LIVE_LABEL,
     SPOOF_LABEL,
+    bootstrap_confidence_interval,
     compute_apcer_bpcer,
+    compute_apcer_by_attack_type,
     compute_auc,
     compute_roc_points,
     confusion_at_threshold,
@@ -146,3 +148,56 @@ def test_mean_latency_ms():
 def test_mean_latency_ms_rejects_empty_input():
     with pytest.raises(ValueError):
         mean_latency_ms([])
+
+
+def test_compute_apcer_by_attack_type_hand_computed():
+    # 4 live + 4 spoof (2 print, 2 screen); print fully rejected, screen half-accepted.
+    scores = [0.9, 0.8, 0.7, 0.6, 0.1, 0.2, 0.3, 0.85]
+    labels = [LIVE_LABEL, LIVE_LABEL, LIVE_LABEL, LIVE_LABEL, SPOOF_LABEL, SPOOF_LABEL, SPOOF_LABEL, SPOOF_LABEL]
+    attack_types = ["none", "none", "none", "none", "print", "print", "screen", "screen"]
+
+    result = compute_apcer_by_attack_type(scores, labels, attack_types, threshold=0.5)
+
+    assert result == pytest.approx({"print": 0.0, "screen": 0.5})
+
+
+def test_compute_apcer_by_attack_type_excludes_live_samples():
+    scores = [0.9, 0.1]
+    labels = [LIVE_LABEL, SPOOF_LABEL]
+    attack_types = ["none", "print"]
+
+    result = compute_apcer_by_attack_type(scores, labels, attack_types, threshold=0.5)
+
+    assert "none" not in result
+    assert result == pytest.approx({"print": 0.0})
+
+
+def test_bootstrap_confidence_interval_bounds_are_valid_and_ordered():
+    scores = [0.9, 0.8, 0.6, 0.4, 0.7, 0.55, 0.3, 0.1]
+    labels = [LIVE_LABEL, LIVE_LABEL, LIVE_LABEL, LIVE_LABEL, SPOOF_LABEL, SPOOF_LABEL, SPOOF_LABEL, SPOOF_LABEL]
+
+    result = bootstrap_confidence_interval(scores, labels, threshold=0.5, num_bootstrap=200, seed=42)
+
+    for key in ("apcer_ci", "bpcer_ci"):
+        low, high = result[key]
+        assert 0.0 <= low <= high <= 1.0
+
+
+def test_bootstrap_confidence_interval_is_deterministic_given_seed():
+    scores = [0.9, 0.8, 0.6, 0.4, 0.7, 0.55, 0.3, 0.1]
+    labels = [LIVE_LABEL, LIVE_LABEL, LIVE_LABEL, LIVE_LABEL, SPOOF_LABEL, SPOOF_LABEL, SPOOF_LABEL, SPOOF_LABEL]
+
+    first = bootstrap_confidence_interval(scores, labels, threshold=0.5, num_bootstrap=200, seed=7)
+    second = bootstrap_confidence_interval(scores, labels, threshold=0.5, num_bootstrap=200, seed=7)
+
+    assert first == second
+
+
+def test_bootstrap_confidence_interval_perfectly_separated_scores_are_zero_width():
+    scores = [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+    labels = [LIVE_LABEL, LIVE_LABEL, LIVE_LABEL, LIVE_LABEL, SPOOF_LABEL, SPOOF_LABEL, SPOOF_LABEL, SPOOF_LABEL]
+
+    result = bootstrap_confidence_interval(scores, labels, threshold=0.5, num_bootstrap=200, seed=42)
+
+    assert result["apcer_ci"] == pytest.approx((0.0, 0.0))
+    assert result["bpcer_ci"] == pytest.approx((0.0, 0.0))

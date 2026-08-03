@@ -209,7 +209,14 @@ def test_build_dataloaders_produces_correct_batch_shape_and_bypasses_augmentatio
             split=SplitConfig(train=0.70, val=0.15, test=0.15),
         ),
         training=TrainingConfig(
-            backbone="mobilenet_v3_small", batch_size=4, epochs=1, optimizer="adam", learning_rate=0.001
+            backbone="mobilenet_v3_small",
+            batch_size=4,
+            epochs=1,
+            optimizer="adam",
+            learning_rate=0.001,
+            weight_decay=0.0001,
+            label_smoothing=0.05,
+            early_stopping_patience=None,
         ),
         calibration=CalibrationConfig(target_bpcer=0.03, threshold_sweep_step=0.01, threshold=None),
         paths=PathsConfig(

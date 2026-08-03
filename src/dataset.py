@@ -45,11 +45,14 @@ class ManifestEntry:
     split: str
 
 
-def _infer_attack_type(filename: str, label: int) -> str:
+def infer_attack_type(filename: str, label: int) -> str:
     """Derive attack sub-type from filename prefix (DATASET_STRATEGY.md section 5).
 
     LIVE images have no attack sub-type ("none"). SPOOF images must be
-    prefixed 'spoof_print' or 'spoof_screen'.
+    prefixed 'spoof_print' or 'spoof_screen'. Public (not module-private) so
+    liveness_eval.py can reuse this exact logic for the per-attack-type
+    APCER breakdown (TRAINING_IMPROVEMENTS_ANALYSIS.md) without duplicating
+    the parsing rule.
     """
     if label == LIVE_LABEL:
         return "none"
@@ -203,7 +206,7 @@ def build_manifest(
     _check_minimum_samples(raw_entries)
 
     labeled_entries = [
-        (filepath, label, _infer_attack_type(filepath.name, label)) for filepath, label in raw_entries
+        (filepath, label, infer_attack_type(filepath.name, label)) for filepath, label in raw_entries
     ]
 
     filepaths = [str(path) for path, _, _ in labeled_entries]

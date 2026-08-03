@@ -8,7 +8,7 @@ import pytest
 import torch
 from PIL import Image
 
-from src.inference import InferenceError, decide, predict, score_dataset, score_image
+from src.inference import InferenceError, decide, predict, predict_image, score_dataset, score_image
 from src.model import build_model
 
 
@@ -67,6 +67,28 @@ def test_predict_returns_consistent_label_confidence_and_positive_latency(model,
         assert result.confidence == pytest.approx(result.score)
     else:
         assert result.confidence == pytest.approx(1.0 - result.score)
+
+
+def test_predict_image_raises_inference_error_when_threshold_is_none(model):
+    image = Image.new("RGB", (50, 50), color=(128, 64, 200))
+
+    with pytest.raises(InferenceError, match="calibrated threshold"):
+        predict_image(model, image, threshold=None, image_size=64, device=torch.device("cpu"))
+
+
+def test_predict_image_matches_predict_for_the_same_bytes(model, tmp_path: Path):
+    """predict_image() (in-memory) and predict() (file path) must agree on the same image content."""
+    image_path = tmp_path / "image.jpg"
+    _make_placeholder_image(image_path, color=(90, 150, 40))
+
+    from_path = predict(model, image_path, threshold=0.5, image_size=64, device=torch.device("cpu"))
+    with Image.open(image_path) as image:
+        from_memory = predict_image(model, image, threshold=0.5, image_size=64, device=torch.device("cpu"))
+
+    assert from_memory.label == from_path.label
+    assert from_memory.score == pytest.approx(from_path.score)
+    assert from_memory.confidence == pytest.approx(from_path.confidence)
+    assert from_memory.latency_ms > 0.0
 
 
 def test_score_dataset_matches_individual_score_image_calls(model, tmp_path: Path):

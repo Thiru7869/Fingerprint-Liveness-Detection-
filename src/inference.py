@@ -110,3 +110,36 @@ def predict(
     confidence = score if label == "live" else 1.0 - score
 
     return PredictionResult(label=label, score=score, confidence=confidence, latency_ms=elapsed_ms)
+
+
+def predict_image(
+    model: nn.Module,
+    image: Image.Image,
+    threshold: "float | None",
+    image_size: int,
+    device: torch.device,
+) -> PredictionResult:
+    """Full single-image inference from an already-loaded PIL Image, not a file path.
+
+    Sibling to predict() for callers that already have image data in memory
+    - e.g. the web backend's uploaded files or browser-captured webcam
+    frames - and therefore have no file to open. Reuses the exact same
+    score_image() and decide() primitives predict() uses, so no scoring or
+    decision logic is duplicated; only the thin path-vs-bytes orchestration
+    differs. predict() itself is unchanged and remains what the CLI scripts
+    use.
+    """
+    if threshold is None:
+        raise InferenceError(
+            "No calibrated threshold is available (configs/config.yaml calibration.threshold is null). "
+            "Run calibration (liveness_eval.py) at least once before running inference."
+        )
+
+    start = time.perf_counter()
+    score = score_image(model, image, image_size, device)
+    elapsed_ms = (time.perf_counter() - start) * 1000.0
+
+    label = decide(score, threshold)
+    confidence = score if label == "live" else 1.0 - score
+
+    return PredictionResult(label=label, score=score, confidence=confidence, latency_ms=elapsed_ms)

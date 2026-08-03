@@ -22,10 +22,12 @@ from PIL import Image
 
 from src.calibration import calibrate, write_calibrated_threshold
 from src.config import load_config
-from src.dataset import LivenessDataset, prepare_dataset
+from src.dataset import LivenessDataset, infer_attack_type, prepare_dataset
 from src.inference import score_dataset, score_image
 from src.metrics import (
+    bootstrap_confidence_interval,
     compute_apcer_bpcer,
+    compute_apcer_by_attack_type,
     compute_auc,
     compute_roc_points,
     confusion_at_threshold,
@@ -114,6 +116,23 @@ def main() -> None:
     fpr, tpr = compute_roc_points(test_sweep)
     auc = compute_auc(fpr, tpr)
 
+    # Per-attack-type APCER breakdown (TRAINING_IMPROVEMENTS_ANALYSIS.md; assignment report question 5) -
+    # reuses the same filename-prefix rule dataset.py already applies, so this never drifts from the manifest.
+    test_attack_types = [
+        infer_attack_type(Path(filepath).name, label) for filepath, label in zip(test_dataset.filepaths, test_labels)
+    ]
+    apcer_by_attack_type = compute_apcer_by_attack_type(test_scores, test_labels, test_attack_types, threshold)
+    logger.info("APCER by attack type: %s", apcer_by_attack_type)
+
+    # Bootstrap 95% CIs - quantifies how much to trust APCER/BPCER given how small the test set is
+    # (RISKS_AND_LIMITATIONS.md section 3.13).
+    confidence_intervals = bootstrap_confidence_interval(test_scores, test_labels, threshold)
+    logger.info(
+        "95%% CI - APCER: [%.4f, %.4f], BPCER: [%.4f, %.4f]",
+        *confidence_intervals["apcer_ci"],
+        *confidence_intervals["bpcer_ci"],
+    )
+
     mean_latency = _measure_mean_latency_ms(model, test_dataset.filepaths, image_size, device)
     logger.info("Mean inference latency: %.2f ms (budget: <500 ms)", mean_latency)
 
@@ -135,6 +154,9 @@ def main() -> None:
             "auc": auc,
             "mean_inference_latency_ms": mean_latency,
             "confusion_matrix": test_confusion.as_dict(),
+            "apcer_by_attack_type": apcer_by_attack_type,
+            "apcer_ci_95": list(confidence_intervals["apcer_ci"]),
+            "bpcer_ci_95": list(confidence_intervals["bpcer_ci"]),
         },
         "calibration": {
             "eer": calibration_result.eer.eer,

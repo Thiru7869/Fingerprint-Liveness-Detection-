@@ -1,31 +1,29 @@
 seed: 42
-
 data:
-  raw_dir: "data/raw"
-  processed_dir: "data/processed"
-  manifest_path: "data/processed/manifest.csv"
+  raw_dir: data/raw
+  processed_dir: data/processed
+  manifest_path: data/processed/manifest.csv
   image_size: 224
   split:
-    train: 0.70
+    train: 0.7
     val: 0.15
     test: 0.15
-
 training:
-  backbone: "mobilenet_v3_small"
+  backbone: mobilenet_v3_small
   batch_size: 8
   epochs: 20
-  optimizer: "adam"
+  optimizer: adam
   learning_rate: 0.001
-
+  weight_decay: 0.0001        # light L2 regularization - helps generalization on a small real dataset (TRAINING_IMPROVEMENTS_ANALYSIS.md)
+  label_smoothing: 0.05       # mild label smoothing - improves calibration reliability, standard for small-data fine-tuning
+  early_stopping_patience: null   # null = disabled (train the full `epochs`, current/original behavior); set an int to enable, never fires before epoch 20 regardless (REQUIREMENTS.md FR-6)
 calibration:
   target_bpcer: 0.03
   threshold_sweep_step: 0.01
-  threshold: null        # populated by src/calibration.py after M6 runs; null is the only field this pipeline ever writes back
-
+  threshold: 0.99
 paths:
-  checkpoint: "outputs/checkpoints/liveness_model.pth"
-  plots_dir: "outputs/plots"
-  metrics_path: "outputs/metrics/metrics.json"
-  logs_dir: "outputs/logs"
-
-device: "auto"    # "auto" selects CUDA if available, else CPU
+  checkpoint: outputs/checkpoints/liveness_model.pth
+  plots_dir: outputs/plots
+  metrics_path: outputs/metrics/metrics.json
+  logs_dir: outputs/logs
+device: auto

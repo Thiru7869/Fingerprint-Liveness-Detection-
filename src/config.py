@@ -42,13 +42,23 @@ class DataConfig:
 
 @dataclasses.dataclass(frozen=True)
 class TrainingConfig:
-    """Fixed training hyperparameters (TRAINING_PIPELINE.md)."""
+    """Training hyperparameters (TRAINING_PIPELINE.md).
+
+    backbone/optimizer/learning_rate/epochs remain exactly what the
+    assignment fixes (REQUIREMENTS.md FR-6) - weight_decay, label_smoothing,
+    and early_stopping_patience are additive regularization/efficiency
+    controls layered on top, not a change to those fixed values
+    (TRAINING_IMPROVEMENTS_ANALYSIS.md).
+    """
 
     backbone: str
     batch_size: int
     epochs: int
     optimizer: str
     learning_rate: float
+    weight_decay: float
+    label_smoothing: float
+    early_stopping_patience: Optional[int]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -153,6 +163,28 @@ def _build_training_config(document: dict[str, Any]) -> TrainingConfig:
     if optimizer not in _VALID_OPTIMIZERS:
         raise ConfigError(f"training.optimizer must be one of {sorted(_VALID_OPTIMIZERS)}, got '{optimizer}'")
 
+    early_stopping_patience = _require_field(section, "early_stopping_patience", "training")
+    if early_stopping_patience is not None:
+        early_stopping_patience = _require_type(
+            early_stopping_patience, int, "training.early_stopping_patience"
+        )
+        if early_stopping_patience < 1:
+            raise ConfigError("training.early_stopping_patience must be null or a positive integer")
+
+    weight_decay = float(
+        _require_type(_require_field(section, "weight_decay", "training"), (int, float), "training.weight_decay")
+    )
+    if weight_decay < 0.0:
+        raise ConfigError(f"training.weight_decay must be >= 0.0, got {weight_decay}")
+
+    label_smoothing = float(
+        _require_type(
+            _require_field(section, "label_smoothing", "training"), (int, float), "training.label_smoothing"
+        )
+    )
+    if not (0.0 <= label_smoothing < 1.0):
+        raise ConfigError(f"training.label_smoothing must be in [0.0, 1.0), got {label_smoothing}")
+
     return TrainingConfig(
         backbone=_require_type(_require_field(section, "backbone", "training"), str, "training.backbone"),
         batch_size=_require_type(_require_field(section, "batch_size", "training"), int, "training.batch_size"),
@@ -161,6 +193,9 @@ def _build_training_config(document: dict[str, Any]) -> TrainingConfig:
         learning_rate=float(
             _require_type(_require_field(section, "learning_rate", "training"), (int, float), "training.learning_rate")
         ),
+        weight_decay=weight_decay,
+        label_smoothing=label_smoothing,
+        early_stopping_patience=early_stopping_patience,
     )
 
 

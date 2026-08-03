@@ -48,15 +48,22 @@ def main() -> None:
     )
 
     logger.info(
-        "Training backbone '%s' for %d epochs (Adam, lr=%s)...",
+        "Training backbone '%s' for up to %d epochs (Adam, lr=%s, weight_decay=%s, label_smoothing=%s, "
+        "early_stopping_patience=%s)...",
         config.training.backbone,
         config.training.epochs,
         config.training.learning_rate,
+        config.training.weight_decay,
+        config.training.label_smoothing,
+        config.training.early_stopping_patience,
     )
     result = train(config, loaders, device)
 
     logger.info(
-        "Training complete. Best checkpoint at epoch %d (val_loss=%.4f, final train_loss=%.4f, final val_loss=%.4f).",
+        "Training complete after %d epoch(s)%s. Best checkpoint at epoch %d "
+        "(val_loss=%.4f, final train_loss=%.4f, final val_loss=%.4f).",
+        result.epochs_run,
+        " (stopped early)" if result.stopped_early else "",
         result.best_epoch,
         result.best_val_loss,
         result.final_train_loss,

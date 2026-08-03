@@ -108,13 +108,13 @@ ImageNet channel statistics are used (not dataset-specific statistics computed f
 
 ### 9. Augmentation
 
-Train-split only; full specification in `PIPELINE_DESIGN.md` §7 (random rotation ±15°, brightness/contrast jitter ±20%, horizontal flip p=0.5, random resized crop scale 0.9–1.0). Chosen specifically to expand the effective diversity of a 56-image training set without destroying the live-vs-spoof texture cues (ridge continuity, print dot pattern, screen moiré/glare) the model must learn.
+Train-split only; full specification in `PIPELINE_DESIGN.md` §7 and `TRAINING_PIPELINE.md` §7 (random rotation ±15°, brightness/contrast jitter ±20%, horizontal flip p=0.5, random resized crop scale 0.9–1.0 — the first three applied probabilistically at p=0.8 rather than unconditionally; mild Gaussian sensor noise σ=0.02 at p=0.5, added per `TRAINING_IMPROVEMENTS_ANALYSIS.md`). Chosen specifically to expand the effective diversity of a 56-image training set without destroying the live-vs-spoof texture cues (ridge continuity, print dot pattern, screen moiré/glare) the model must learn.
 
 ### 10. Class Balance
 
 - Target ratio is 1:1 LIVE:SPOOF at the dataset level (Section 4) and preserved through every split via stratification (Section 6).
 - Within SPOOF, print and screen sub-types are kept at a 1:1 ratio to prevent the model (and the reported aggregate APCER) from being dominated by one attack type.
-- Because the classes are balanced, no class-weighting or resampling is applied in the loss function — `CrossEntropyLoss` is used unweighted (see `PIPELINE_DESIGN.md` §9).
+- Because the classes are balanced by design, no class-weighting or resampling is applied in the loss function whenever that balance holds in the realized split — `CrossEntropyLoss` is used unweighted in that case (see `PIPELINE_DESIGN.md` §9). `src/engine.py::_compute_class_weights()` is a safety net that activates automatically only if a realized split's LIVE:SPOOF ratio exceeds 1.15, so an off-balance collection outcome doesn't silently go untreated (`TRAINING_PIPELINE.md` §10a).
 
 ### 11. Reproducibility
 

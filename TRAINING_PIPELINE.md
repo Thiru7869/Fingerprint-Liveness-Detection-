@@ -77,12 +77,15 @@ Applied only inside `train_loader`'s transform pipeline (`src/transforms.py::bui
 
 | Augmentation | Parameter | Applied To |
 |--------------|-----------|------------|
-| Random rotation | ±15° | Train only |
-| Brightness/contrast jitter | ±20% | Train only |
+| Random rotation | ±15°, applied with p=0.8 | Train only |
+| Brightness/contrast jitter | ±20%, applied with p=0.8 | Train only |
 | Random horizontal flip | p=0.5 | Train only |
-| Random resized crop | scale 0.9–1.0 | Train only |
+| Random resized crop | scale 0.9–1.0, applied with p=0.8 | Train only |
+| Gaussian sensor noise | σ=0.02 on the `[0,1]`-scale tensor, applied with p=0.5 | Train only |
 
 Augmentation is applied **before** normalization, on the resized RGB image, then the result is normalized identically to Section 6. Validation uses `build_base_transform()` only — no augmentation branch is ever active on `val_loader`.
+
+**Probabilistic application (added — `TRAINING_IMPROVEMENTS_ANALYSIS.md` §3):** rotation, jitter, and resized-crop are each wrapped in `RandomApply(p=0.8)` rather than applied unconditionally on every training image. Unconditional stacking of three geometric/photometric transforms on every sample over-perturbs a training set this small (`DATASET_STRATEGY.md` §6) — some fraction of epochs should still see the image close to its original appearance so the model isn't only ever trained on compound-distorted inputs. Gaussian sensor noise is a new addition modeling the mild fixed-pattern noise real capacitive/optical fingerprint scanners introduce, absent from purely synthetic/placeholder images; it is applied post-`ToTensor()`, pre-normalization, and clamped to `[0,1]` before normalization runs.
 
 ### 8. Batch Creation
 
@@ -100,8 +103,14 @@ Augmentation is applied **before** normalization, on the resized RGB image, then
 ### 10. Optimizer Selection
 
 - **Adam**, `lr=0.001` — fixed by the assignment (`REQUIREMENTS.md` FR-6) and treated as a non-negotiable hyperparameter (`PROJECT_PLAN.md` §11 constraints), not tuned.
-- Default PyTorch `Adam` betas (`0.9, 0.999`) and epsilon (`1e-8`) are used; no weight decay is added, since the assignment specifies only optimizer and learning rate, and introducing untested regularization hyperparameters would be scope creep beyond what Assignment 3 requires.
+- Default PyTorch `Adam` betas (`0.9, 0.999`) and epsilon (`1e-8`) are used.
 - A single optimizer instance covers all model parameters (backbone + head) — no differential/discriminative learning rates are used, keeping the optimizer configuration exactly as simple as the assignment's fixed-hyperparameter framing implies.
+- **Weight decay (added — `TRAINING_IMPROVEMENTS_ANALYSIS.md` §3):** `Adam(..., weight_decay=config.training.weight_decay)`, config-driven, defaulting to `0.0001`. This is standard L2 regularization on a full fine-tune of an ImageNet-pretrained backbone against a small target dataset, not a change to the assignment's fixed optimizer/learning-rate choice — the assignment specifies *which optimizer and what learning rate*, not that regularization is forbidden. Setting it to `0.0` in config reproduces the original unregularized behavior exactly.
+
+### 10a. Robustness Additions (Class-Weight Safety Net)
+
+- `src/engine.py::_compute_class_weights()` inspects the realized train-split label distribution (from `loaders["train"].dataset.labels`) every run and computes inverse-frequency class weights **only if** the LIVE:SPOOF ratio exceeds `CLASS_IMBALANCE_TOLERANCE = 1.15`; otherwise it returns `None` and the loss stays unweighted.
+- Rationale: `DATASET_STRATEGY.md` §10 engineers a 1:1 class balance by design, so this is a safety net, not the primary balancing mechanism — real-world data collection can still land slightly off-balance (e.g. one attack sub-type harder to collect than another), and an untreated imbalance directly inflates whichever error rate (APCER or BPCER) corresponds to the minority class. The 1.15 tolerance avoids reacting to noise in a small dataset while still catching a meaningfully skewed split.
 
 ### 11. Learning Rate Strategy
 
@@ -110,8 +119,9 @@ Augmentation is applied **before** normalization, on the resized RGB image, then
 
 ### 12. Loss Function Selection
 
-- **`torch.nn.CrossEntropyLoss`**, unweighted — operates directly on the model's 2-logit output and integer class labels (`0` or `1`).
-- Unweighted because the dataset is constructed to be class-balanced by design (`DATASET_STRATEGY.md` §10: 1:1 LIVE:SPOOF, and 1:1 print:screen within SPOOF) — class weighting would counteract a balance already engineered at the data-collection stage.
+- **`torch.nn.CrossEntropyLoss`** — operates directly on the model's 2-logit output and integer class labels (`0` or `1`).
+- `weight=` is `None` by design whenever the realized split is class-balanced (`DATASET_STRATEGY.md` §10: 1:1 LIVE:SPOOF, and 1:1 print:screen within SPOOF); it is populated automatically by the class-weight safety net (§10a) only if that balance is not actually realized in a given run's split.
+- **Label smoothing (added — `TRAINING_IMPROVEMENTS_ANALYSIS.md` §3):** `label_smoothing=config.training.label_smoothing`, config-driven, defaulting to `0.05`. A small dataset fine-tuned for 20+ epochs can drive the model toward overconfident (near-0/near-1) predictions on training examples it has memorized; label smoothing caps how confident the loss rewards the model for being, which in turn keeps calibration (`THRESHOLD_CALIBRATION.md`) more meaningful — an operating threshold chosen against a saturated score distribution (everything near 0.0 or 1.0) is fragile to small distribution shifts at inference time. Setting it to `0.0` in config reproduces the original behavior exactly.
 
 ### 13. Epoch Workflow
 
@@ -121,6 +131,7 @@ For each epoch (`1..epochs`, `epochs ≥ 20` from config):
 2. **Validation phase:** set `model.eval()`, wrap in `torch.no_grad()`. For each batch in `val_loader`: forward pass, compute loss (no backward/step). Accumulate epoch-level validation loss/accuracy.
 3. **Logging:** append one row (`epoch, train_loss, train_acc, val_loss, val_acc, timestamp`) to `outputs/logs/train_log.csv`.
 4. **Checkpoint comparison:** if this epoch's validation loss is the lowest seen so far, save the checkpoint (Section 15).
+5. **Early stopping check (added — `TRAINING_IMPROVEMENTS_ANALYSIS.md` §3, opt-in):** if `config.training.early_stopping_patience` is not `None` **and** the epoch number is `>= ASSIGNMENT_MIN_EPOCHS` (20, the assignment's floor per `REQUIREMENTS.md` FR-6) **and** validation loss has not improved for `patience` consecutive epochs, training stops after this epoch. The `>= 20` guard is unconditional and cannot be configured away — it exists specifically so early stopping can never be used to satisfy the letter of the ≥20-epoch requirement while violating its spirit. Disabled by default (`early_stopping_patience: null`), so default behavior is unchanged from the original fixed-epoch-count loop.
 
 ### 14. Validation Workflow
 
@@ -172,7 +183,9 @@ No plots, metrics.json, or calibrated threshold are produced by `liveness_train.
 ### 19. Design Decisions
 
 - **Validation is used for model selection (checkpointing), never for threshold calibration, during the training script itself** — this separation keeps `liveness_train.py` a pure model-fitting step and `liveness_eval.py` the sole owner of calibration and reporting, matching `SYSTEM_ARCHITECTURE.md`'s module responsibility split.
-- **No learning-rate scheduler, no weight decay** — both are legitimate techniques in general, but neither is specified by the assignment; adding them would be an undocumented deviation from the fixed hyperparameters the assessment asks for.
+- **No learning-rate scheduler** — a legitimate technique in general, but not specified by the assignment and not addable without also deciding a schedule shape/tunable that a dataset this small cannot reliably validate; adding one would be an undocumented deviation from the fixed hyperparameters the assessment asks for.
+- **Weight decay, label smoothing, and the class-weight safety net are additive, config-driven, and off-by-default-equivalent** (weight_decay=0.0001 and label_smoothing=0.05 are small enough to be a mild regularization default, not a hyperparameter change to Adam/lr=0.001 itself — see `TRAINING_IMPROVEMENTS_ANALYSIS.md` for the full rationale) — the assignment's fixed hyperparameters (optimizer=Adam, lr=0.001, epochs≥20) are unchanged; these are regularization/robustness additions layered on top, all disable-able via config (`weight_decay: 0.0`, `label_smoothing: 0.0`) to reproduce the original loop exactly.
+- **Early stopping is opt-in and floor-guarded at epoch 20** — it never lets a run finish before the assignment's minimum, only ever shortens runs *beyond* that floor when validation loss has genuinely plateaued.
 - **Best-checkpoint-by-val-loss, not last-epoch** — protects against the last epoch being a worse model than an earlier one, a realistic risk when fine-tuning a small dataset for 20+ epochs.
 
 ### 20. Best Practices Reflected
@@ -187,4 +200,4 @@ No plots, metrics.json, or calibrated threshold are produced by `liveness_train.
 
 ### 22. Summary
 
-`liveness_train.py` orchestrates a seeded, config-driven fine-tuning loop over MobileNetV3-Small: load data → preprocess (+augment for train) → batch → forward/backward with Adam (lr=0.001) and unweighted cross-entropy → validate every epoch → checkpoint on best validation loss → log to CSV. It produces exactly one artifact class — a trained, self-describing checkpoint — and defers all calibration and evaluation to later, clearly separated stages.
+`liveness_train.py` orchestrates a seeded, config-driven fine-tuning loop over MobileNetV3-Small: load data → preprocess (+probabilistic augment and sensor-noise simulation for train) → batch → forward/backward with Adam (lr=0.001, config-driven weight decay) and label-smoothed, imbalance-aware cross-entropy → validate every epoch → checkpoint on best validation loss → optionally stop early past the epoch-20 floor once validation loss plateaus → log to CSV. It produces exactly one artifact class — a trained, self-describing checkpoint — and defers all calibration and evaluation to later, clearly separated stages. See `TRAINING_IMPROVEMENTS_ANALYSIS.md` for the investigation and rationale behind every addition in this revision.

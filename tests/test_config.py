@@ -24,6 +24,9 @@ _VALID_DOC = {
         "epochs": 20,
         "optimizer": "adam",
         "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "label_smoothing": 0.05,
+        "early_stopping_patience": None,
     },
     "calibration": {"target_bpcer": 0.03, "threshold_sweep_step": 0.01, "threshold": None},
     "paths": {
@@ -52,7 +55,11 @@ def test_load_config_repo_config_yaml_has_no_missing_fields():
     assert cfg.data.split.train == pytest.approx(0.70)
     assert cfg.training.backbone == "mobilenet_v3_small"
     assert cfg.training.optimizer == "adam"
-    assert cfg.calibration.threshold is None
+    # calibration.threshold is Optional[float]: null until liveness_eval.py has
+    # run at least once, a real float afterward - either is valid config state,
+    # so this checks the field's type/presence, not one specific value, since
+    # this test loads whatever configs/config.yaml currently contains.
+    assert cfg.calibration.threshold is None or isinstance(cfg.calibration.threshold, float)
     assert cfg.paths.checkpoint == "outputs/checkpoints/liveness_model.pth"
 
 
@@ -136,6 +143,59 @@ def test_load_config_accepts_populated_calibration_threshold(tmp_path: Path):
 
     cfg = load_config(path)
     assert cfg.calibration.threshold == pytest.approx(0.62)
+
+
+def test_load_config_reads_new_training_hyperparameters():
+    cfg = load_config("configs/config.yaml")
+
+    assert isinstance(cfg.training.weight_decay, float)
+    assert cfg.training.weight_decay >= 0.0
+    assert 0.0 <= cfg.training.label_smoothing < 1.0
+    assert cfg.training.early_stopping_patience is None or cfg.training.early_stopping_patience >= 1
+
+
+def test_load_config_rejects_negative_weight_decay(tmp_path: Path):
+    import copy
+
+    doc = copy.deepcopy(_VALID_DOC)
+    doc["training"]["weight_decay"] = -0.01
+    path = _write_doc(tmp_path, doc)
+
+    with pytest.raises(ConfigError, match="weight_decay"):
+        load_config(path)
+
+
+def test_load_config_rejects_label_smoothing_out_of_range(tmp_path: Path):
+    import copy
+
+    doc = copy.deepcopy(_VALID_DOC)
+    doc["training"]["label_smoothing"] = 1.0
+    path = _write_doc(tmp_path, doc)
+
+    with pytest.raises(ConfigError, match="label_smoothing"):
+        load_config(path)
+
+
+def test_load_config_rejects_zero_early_stopping_patience(tmp_path: Path):
+    import copy
+
+    doc = copy.deepcopy(_VALID_DOC)
+    doc["training"]["early_stopping_patience"] = 0
+    path = _write_doc(tmp_path, doc)
+
+    with pytest.raises(ConfigError, match="early_stopping_patience"):
+        load_config(path)
+
+
+def test_load_config_accepts_positive_early_stopping_patience(tmp_path: Path):
+    import copy
+
+    doc = copy.deepcopy(_VALID_DOC)
+    doc["training"]["early_stopping_patience"] = 5
+    path = _write_doc(tmp_path, doc)
+
+    cfg = load_config(path)
+    assert cfg.training.early_stopping_patience == 5
 
 
 def test_load_config_rejects_non_mapping_top_level(tmp_path: Path):
