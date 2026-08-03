@@ -86,6 +86,16 @@ function showLoading() {
   clearError();
 }
 
+/**
+ * Replace the loading label so the user knows which stage is running.
+ * A single unchanging spinner through prepare -> upload -> infer makes a
+ * multi-second wait feel like a hang.
+ */
+function setLoadingText(message) {
+  const label = els.loadingIndicator.querySelector("span:last-child");
+  if (label) label.textContent = message;
+}
+
 function hideLoading() {
   els.loadingIndicator.classList.add("hidden");
 }
@@ -224,9 +234,26 @@ els.uploadPredictBtn.addEventListener("click", async () => {
   if (!uploadedFile) {
     return;
   }
+
+  // Downscale before upload where it helps. A multi-megabyte phone photo
+  // otherwise spends seconds transferring pixels the server discards.
+  els.uploadPredictBtn.disabled = true;
+  showLoading();
+  setLoadingText("Preparing image...");
+
+  const prepared = await prepareImageForUpload(uploadedFile);
+  if (prepared.resized) {
+    setLoadingText(
+      `Uploading (${formatBytes(prepared.originalBytes)} -> ${formatBytes(prepared.finalBytes)})...`
+    );
+  } else {
+    setLoadingText("Uploading...");
+  }
+
   const formData = new FormData();
-  formData.append("file", uploadedFile);
+  formData.append("file", prepared.blob, uploadedFile.name || "upload.jpg");
   await submitPrediction(formData);
+  els.uploadPredictBtn.disabled = false;
 });
 
 // ---------- Webcam flow: setup, guide overlay, capture ----------
@@ -418,6 +445,7 @@ async function submitPrediction(formData) {
     showError(err.message);
   } finally {
     hideLoading();
+    setLoadingText("Running inference...");
   }
 }
 

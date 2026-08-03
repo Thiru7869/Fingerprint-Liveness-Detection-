@@ -75,34 +75,47 @@
 
   <main>
     <section class="feature-grid">
-      <div class="feature-card">
+      <a class="feature-card feature-card--link" href="/learn/live-detection.html">
         <div class="feature-card-icon feature-card-icon--live">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4-3-7-6.5-7-10.5A5 5 0 0 1 12 5a5 5 0 0 1 7 5.5c0 4-3 7.5-7 10.5Z"/><circle cx="12" cy="10.5" r="1.4" fill="currentColor" stroke="none"/></svg>
         </div>
         <h3>Live Detection</h3>
         <p>Confirms a real, live fingertip is present using the trained MobileNetV3-Small PAD model — never a fixed 0.5 threshold.</p>
-      </div>
-      <div class="feature-card">
+        <span class="feature-card-more">Learn more <span aria-hidden="true">&rarr;</span></span>
+      </a>
+      <a class="feature-card feature-card--link" href="/learn/print-attack.html">
         <div class="feature-card-icon feature-card-icon--print">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/></svg>
         </div>
         <h3>Print Attack Detection</h3>
         <p>Flags a printed-photo fingerprint re-photographed in front of the camera — one of the two attack types this project targets.</p>
-      </div>
-      <div class="feature-card">
+        <span class="feature-card-more">Learn more <span aria-hidden="true">&rarr;</span></span>
+      </a>
+      <a class="feature-card feature-card--link" href="/learn/replay-attack.html">
         <div class="feature-card-icon feature-card-icon--screen">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         </div>
         <h3>Screen Replay Detection</h3>
         <p>Catches a fingertip photo displayed on a phone or screen and re-captured — the second targeted attack type.</p>
-      </div>
-      <div class="feature-card">
+        <span class="feature-card-more">Learn more <span aria-hidden="true">&rarr;</span></span>
+      </a>
+      <a class="feature-card feature-card--link" href="/learn/dataset-research.html">
         <div class="feature-card-icon feature-card-icon--verify">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
         </div>
         <h3>Dataset Verification</h3>
         <p>Every collected image is checked for blur, duplicates, resolution, and correct labeling before it ever reaches training.</p>
+        <span class="feature-card-more">Learn more <span aria-hidden="true">&rarr;</span></span>
+      </a>
+    </section>
+
+
+    <section class="learn-cta">
+      <div>
+        <h2>Want the detail behind the model?</h2>
+        <p>Nine documentation pages covering attack types, metrics, security implications and dataset methodology.</p>
       </div>
+      <a href="/learn/index.html" class="primary-button">Explore the Knowledge Center</a>
     </section>
 
     <section class="overview-card">
@@ -235,6 +248,7 @@
   <div id="footer-root"></div>
 
   <script src="/api-base.js"></script>
+  <script src="/image-prep.js"></script>
   <script src="/partials.js"></script>
   <script src="/auth.js"></script>
   <script src="/capture-guide.js"></script>

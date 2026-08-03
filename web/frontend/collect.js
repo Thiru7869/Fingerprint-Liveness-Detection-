@@ -54,6 +54,15 @@ const els = {
   deviceType: document.getElementById("device-info-device-type"),
   deviceResolution: document.getElementById("device-info-resolution"),
 
+  cameraPickerRow: document.getElementById("camera-picker-row"),
+  cameraSelect: document.getElementById("camera-select"),
+  cameraErrorTitle: document.getElementById("camera-error-title"),
+  cameraErrorDetail: document.getElementById("camera-error-detail"),
+  cameraRetryBtn: document.getElementById("camera-retry-btn"),
+  cameraFallbackPhoneBtn: document.getElementById("camera-fallback-phone-btn"),
+  localStopBtn: document.getElementById("local-stop-btn"),
+  switchToPhoneLink: document.getElementById("switch-to-phone-link"),
+  switchToDeviceLink: document.getElementById("switch-to-device-link"),
   shortcutsBtn: document.getElementById("shortcuts-btn"),
   shortcutsCloseBtn: document.getElementById("shortcuts-close-btn"),
   shortcutsDialog: document.getElementById("shortcuts-dialog"),
@@ -205,39 +214,185 @@ function resizeLocalOverlay() {
   captureGuide.resizeOverlay();
 }
 
-els.localStartBtn.addEventListener("click", async () => {
-  if (!localCameraIsSupported()) {
-    showCameraUnavailable();
-    return;
+/**
+ * Human-readable guidance for each getUserMedia failure.
+ *
+ * The raw DOMException names mean nothing to a user, and the recovery
+ * differs sharply per case - "allow the permission" is useless advice when
+ * the real problem is another app holding the camera.
+ */
+function describeCameraError(err) {
+  const name = err && err.name;
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return {
+      title: "Camera permission was blocked.",
+      detail:
+        "Click the camera icon in your browser's address bar, allow access for this site, then try again.",
+    };
   }
+  if (name === "NotFoundError" || name === "OverconstrainedError") {
+    return {
+      title: "No camera was found on this device.",
+      detail: "Connect a webcam and try again, or continue on a device that has one.",
+    };
+  }
+  if (name === "NotReadableError" || name === "AbortError") {
+    return {
+      title: "The camera is already in use.",
+      detail:
+        "Another app (Zoom, Teams, Meet, or another browser tab) is holding the camera. Close it and try again.",
+    };
+  }
+  return {
+    title: "Could not start the camera.",
+    detail: (err && err.message) || "An unexpected error occurred. Try again.",
+  };
+}
+
+function showCameraError(err) {
+  const described = describeCameraError(err);
+  els.cameraErrorTitle.textContent = described.title;
+  els.cameraErrorDetail.textContent = described.detail;
+  els.cameraUnavailable.classList.remove("hidden");
+  els.localStartBtn.classList.remove("hidden");
+  els.localStartBtn.disabled = false;
+  els.localStartBtn.textContent = "Capture Images";
+}
+
+function hideCameraError() {
+  els.cameraUnavailable.classList.add("hidden");
+}
+
+/**
+ * List cameras and populate the picker.
+ *
+ * Device labels are empty until permission has been granted at least once,
+ * so this runs again after the stream starts - that second pass is what
+ * turns "Camera 1" into the real hardware name. A picker for a single
+ * camera is noise, so it stays hidden unless there are genuinely several.
+ */
+async function refreshCameraList() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices)) return;
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: "environment" } },
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cameras = devices.filter((d) => d.kind === "videoinput");
+
+    if (cameras.length < 2) {
+      els.cameraPickerRow.classList.add("hidden");
+      return;
+    }
+
+    const previous = els.cameraSelect.value;
+    els.cameraSelect.innerHTML = "";
+    cameras.forEach((cam, index) => {
+      const option = document.createElement("option");
+      option.value = cam.deviceId;
+      option.textContent = cam.label || "Camera " + (index + 1);
+      els.cameraSelect.appendChild(option);
     });
+    if (previous) els.cameraSelect.value = previous;
+    els.cameraPickerRow.classList.remove("hidden");
+  } catch (_err) {
+    els.cameraPickerRow.classList.add("hidden");
+  }
+}
+
+function stopLocalStream() {
+  if (localStream) {
+    localStream.getTracks().forEach((track) => track.stop());
+    localStream = null;
+  }
+  captureGuide.stop();
+}
+
+/**
+ * Request the camera and start previewing immediately.
+ *
+ * One click from "Capture Images" to a live preview, with no intermediate
+ * device-selection step - that is what makes this feel like Meet or Zoom
+ * rather than a setup wizard.
+ */
+async function startLocalCamera(deviceId) {
+  if (!localCameraIsSupported()) {
+    showCameraError({ name: "NotFoundError" });
+    return false;
+  }
+
+  hideCameraError();
+  els.localStartBtn.disabled = true;
+  els.localStartBtn.textContent = "Starting camera...";
+
+  const constraints = {
+    video: deviceId
+      ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: "environment" } },
+  };
+
+  try {
+    stopLocalStream();
+    localStream = await navigator.mediaDevices.getUserMedia(constraints);
   } catch (err) {
-    showError("Camera access was denied or unavailable: " + err.message);
-    showCameraUnavailable();
-    return;
+    // An exact deviceId can fail if that camera was unplugged mid-session;
+    // fall back to any available camera rather than dead-ending the user.
+    if (deviceId) {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      } catch (fallbackErr) {
+        showCameraError(fallbackErr);
+        return false;
+      }
+    } else {
+      showCameraError(err);
+      return false;
+    }
   }
 
   els.localVideo.srcObject = localStream;
   try {
     await els.localVideo.play();
   } catch (_err) {
-    // Some browsers autoplay muted video without an explicit play() call succeeding as a promise; ignore.
+    // Some browsers autoplay muted video without the promise settling; ignore.
   }
 
   els.localPlaceholder.classList.add("hidden");
   resizeLocalOverlay();
   els.localStartBtn.classList.add("hidden");
+  els.localStartBtn.disabled = false;
   els.localCaptureBtn.classList.remove("hidden");
+  els.localStopBtn.classList.remove("hidden");
   els.localInstruction.classList.remove("hidden");
   els.localChecklist.classList.remove("hidden");
   els.localProgress.classList.remove("hidden");
   updateCountDisplays();
 
+  await refreshCameraList();
   captureGuide.start();
+  return true;
+}
+
+els.localStartBtn.addEventListener("click", () => startLocalCamera(els.cameraSelect.value || null));
+els.cameraRetryBtn.addEventListener("click", () => startLocalCamera(els.cameraSelect.value || null));
+
+els.cameraSelect.addEventListener("change", () => {
+  if (localStream) startLocalCamera(els.cameraSelect.value);
 });
+
+els.localStopBtn.addEventListener("click", () => {
+  stopLocalStream();
+  els.localVideo.srcObject = null;
+  els.localPlaceholder.classList.remove("hidden");
+  els.localStopBtn.classList.add("hidden");
+  els.localCaptureBtn.classList.add("hidden");
+  els.localInstruction.classList.add("hidden");
+  els.localChecklist.classList.add("hidden");
+  els.localProgress.classList.add("hidden");
+  els.localStartBtn.classList.remove("hidden");
+  els.localStartBtn.textContent = "Capture Images";
+});
+
+els.switchToPhoneLink.addEventListener("click", () => switchWorkflow("phone"));
+els.cameraFallbackPhoneBtn.addEventListener("click", () => switchWorkflow("phone"));
+els.switchToDeviceLink.addEventListener("click", () => switchWorkflow("device"));
 
 window.addEventListener("resize", () => {
   if (localStream) {
@@ -250,13 +405,6 @@ els.localCaptureBtn.addEventListener("click", () => {
   captureGuide.stop();
   captureLocal();
 });
-
-function showCameraUnavailable() {
-  els.cameraUnavailable.classList.remove("hidden");
-  els.localCaptureArea.classList.add("hidden");
-  els.localStartBtn.classList.add("hidden");
-  els.localCaptureBtn.classList.add("hidden");
-}
 
 async function captureLocal() {
   const video = els.localVideo;
@@ -491,5 +639,6 @@ document.addEventListener("keydown", (event) => {
 // ---------- Init ----------
 
 detectCameraAndChooseDefaultWorkflow();
+refreshCameraList();
 refreshProgress();
 initDeviceInfo();

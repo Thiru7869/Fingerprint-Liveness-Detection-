@@ -69,9 +69,9 @@
     <section class="overview-card">
       <h2>How it works</h2>
       <p class="hint">
-        This page uses <strong>whatever camera is on the device you're viewing it on</strong> — no phone required.
-        Prefer a phone's camera instead? Switch to "Capture with Phone" any time; it's an optional convenience,
-        not the default.
+        Click <strong>Capture Images</strong> and this page uses the camera on the device you're already on —
+        laptop, desktop or built-in. No phone, no QR code, no second device. If you have more than one camera,
+        pick it from the dropdown.
       </p>
       <p class="hint">
         Captures save to <code>data/raw_staging/</code> for review with <code>verify_dataset.py</code> before
@@ -119,15 +119,15 @@
         </label>
       </div>
 
-      <p class="workflow-label">Capture method</p>
-      <div class="workflow-toggle" id="workflow-toggle" role="tablist" aria-label="Capture workflow">
+      <!-- Device capture is the primary path and is always pre-selected. The
+           phone option is deliberately demoted to a secondary link below,
+           not a co-equal tab, so it never reads as a required choice. -->
+      <div class="workflow-toggle hidden" id="workflow-toggle" role="tablist" aria-label="Capture workflow">
         <button class="workflow-tab active" id="workflow-tab-device" type="button" role="tab" aria-selected="true">
-          <span class="workflow-tab-title">📷 This Device's Camera</span>
-          <span class="workflow-tab-subtitle">Default</span>
+          <span class="workflow-tab-title">This Device's Camera</span>
         </button>
         <button class="workflow-tab" id="workflow-tab-phone" type="button" role="tab" aria-selected="false">
-          <span class="workflow-tab-title">📱 Capture with Phone</span>
-          <span class="workflow-tab-subtitle">Optional · via QR</span>
+          <span class="workflow-tab-title">Capture with Phone</span>
         </button>
       </div>
 
@@ -137,8 +137,17 @@
 
       <div id="workflow-panel-device" class="workflow-panel active">
         <div id="camera-unavailable" class="notice hidden">
-          <strong>Could not access a camera on this device.</strong>
-          <p>Check camera permissions, or switch to "Capture with Phone" above.</p>
+          <strong id="camera-error-title">Could not access a camera on this device.</strong>
+          <p id="camera-error-detail">Check camera permissions and try again.</p>
+          <div class="button-row button-row--tight">
+            <button id="camera-retry-btn" class="secondary-button" type="button">Try again</button>
+            <button id="camera-fallback-phone-btn" class="link-button" type="button">Use my phone instead</button>
+          </div>
+        </div>
+
+        <div id="camera-picker-row" class="camera-picker-row hidden">
+          <label for="camera-select">Camera</label>
+          <select id="camera-select" class="camera-select"></select>
         </div>
 
         <div id="local-capture-area" class="webcam-area">
@@ -164,11 +173,17 @@
         </div>
 
         <div class="button-row">
-          <button id="local-start-btn" class="primary-button" type="button">Enable Camera</button>
+          <button id="local-start-btn" class="primary-button" type="button">Capture Images</button>
           <button id="local-capture-btn" class="primary-button hidden" type="button">Capture Now</button>
+          <button id="local-stop-btn" class="secondary-button hidden" type="button">Stop camera</button>
         </div>
 
         <p id="local-count" class="capture-count hidden">0 saved this session</p>
+
+        <p class="phone-fallback-line">
+          Camera not working on this device?
+          <button id="switch-to-phone-link" class="link-button" type="button">Use your phone instead</button>
+        </p>
       </div>
 
       <div id="workflow-panel-phone" class="workflow-panel">
@@ -178,6 +193,9 @@
           <p id="session-status" class="session-status">Waiting for your phone…</p>
         </div>
         <div id="phone-unavailable" class="notice hidden"></div>
+        <p class="phone-fallback-line">
+          <button id="switch-to-device-link" class="link-button" type="button">&larr; Back to this device's camera</button>
+        </p>
         <p id="phone-count" class="capture-count hidden">0 saved this session</p>
       </div>
     </section>
@@ -235,6 +253,7 @@
   <div id="footer-root"></div>
 
   <script src="/api-base.js"></script>
+  <script src="/image-prep.js"></script>
   <script src="/partials.js"></script>
   <script src="/auth.js"></script>
   <script src="/capture-guide.js"></script>
