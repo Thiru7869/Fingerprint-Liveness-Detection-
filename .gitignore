@@ -6,8 +6,14 @@ venv/
 *.egg-info/
 
 # Regenerable pipeline artifacts (see PROJECT_STRUCTURE.md - outputs/ is fully regenerable)
-data/processed/
 outputs/
+
+# Dataset images - never commit these. data/raw/ and data/raw_staging/ hold
+# real captured photos (including real fingertip photos of the dataset
+# author), and data/processed/ is a regenerable resize of the same. None of
+# this belongs in a public git history - committing raw biometric images is
+# named directly as a privacy risk in RISKS_AND_LIMITATIONS.md section 3.11.
+data/
 
 # OS
 .DS_Store
