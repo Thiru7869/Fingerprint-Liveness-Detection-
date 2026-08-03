@@ -257,7 +257,16 @@ and one-click deploy from GitHub with a free tier that's generous enough for a p
 3. Render automatically provides `RENDER_EXTERNAL_URL`, which the QR phone-handoff feature uses —
    no manual configuration needed for that to work once deployed.
 4. `outputs/checkpoints/liveness_model.pth` must exist in the deployed repo for predictions to
-   work — train and evaluate locally on real data first, then commit the resulting checkpoint.
+   work — train and evaluate locally on real data first, then commit it with
+   `git add -f outputs/checkpoints/liveness_model.pth` (it's git-ignored by default since `outputs/`
+   is normally a regenerable local artifact).
+
+**If you instead create the service via "New → Web Service" (not Blueprint):** Render does **not**
+read `render.yaml` for a plain Web Service — it auto-detects generic Python defaults
+(`pip install -r requirements.txt` and `uvicorn app:app`), neither of which matches this project's
+layout. Set these two fields manually under the service's **Settings** tab:
+- **Build Command:** `pip install -r requirements-web.txt`
+- **Start Command:** `uvicorn web.backend.main:app --host 0.0.0.0 --port $PORT --workers 1`
 
 **Free-tier caveats (documented honestly):** the free instance has a limited RAM budget (PyTorch +
 torchvision's footprint is non-trivial for CPU-only free tiers) and spins down after inactivity, so
