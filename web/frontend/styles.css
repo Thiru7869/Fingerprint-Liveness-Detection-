@@ -96,8 +96,15 @@
   --duration-slow: 320ms;
 }
 
+/* Dark palette.
+   Deliberately duplicated across two selectors (plain CSS has no mixins):
+   - inside the media query, scoped with :not([data-theme="light"]) so an
+     explicit LIGHT choice still wins on a dark-preferring OS;
+   - on [data-theme="dark"] so an explicit DARK choice wins on a
+     light-preferring OS.
+   Keep the two blocks in sync when changing a token. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0c0d10;
     --surface: #16181d;
     --surface-sunken: #1e2127;
@@ -133,6 +140,43 @@
     --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
     --shadow-focus: 0 0 0 3px var(--accent-soft-strong);
   }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0c0d10;
+  --surface: #16181d;
+  --surface-sunken: #1e2127;
+  --text: #f0f1f3;
+  --text-muted: #9aa0ab;
+  --text-faint: #6b7180;
+  --border: #262932;
+  --border-strong: #343841;
+
+  --accent-400: #8b8ef5;
+  --accent-500: #7a76ff;
+  --accent: var(--accent-500);
+  --accent-hover: var(--accent-400);
+  --accent-soft: rgba(99, 91, 255, 0.14);
+  --accent-soft-strong: rgba(99, 91, 255, 0.24);
+
+  --live: #34d399;
+  --live-soft: rgba(13, 145, 101, 0.16);
+  --live-strong: #6ee7b7;
+  --spoof: #f87171;
+  --spoof-soft: rgba(220, 53, 69, 0.16);
+  --spoof-strong: #fca5a5;
+  --warn: #f0a733;
+  --warn-soft: rgba(182, 101, 10, 0.16);
+  --danger-bg: rgba(220, 53, 69, 0.16);
+  --danger-text: #fca5a5;
+  --success-bg: rgba(13, 145, 101, 0.16);
+  --success-text: #6ee7b7;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
+  --shadow-focus: 0 0 0 3px var(--accent-soft-strong);
 }
 
 /* ============================================================
@@ -1997,4 +2041,245 @@ kbd {
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: 1.6;
+}
+
+/* ============================================================
+   Theme toggle
+   ============================================================ */
+
+/* Applied to <html> only for the duration of a toggle, so switching themes
+   animates smoothly but the initial paint doesn't fade in from the wrong
+   palette. partials.js adds/removes this class around the switch. */
+:root.theme-transition,
+:root.theme-transition *,
+:root.theme-transition *::before,
+:root.theme-transition *::after {
+  transition: background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out),
+    fill var(--duration-base) var(--ease-out) !important;
+  transition-delay: 0s !important;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.theme-toggle:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: rotate(-15deg);
+}
+
+.theme-toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Exactly one of the two icons shows, driven by the resolved theme. */
+.theme-toggle .icon-moon {
+  display: none;
+}
+.theme-toggle .icon-sun {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .icon-moon {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .theme-toggle .icon-sun {
+    display: none;
+  }
+}
+:root[data-theme="dark"] .theme-toggle .icon-moon {
+  display: block;
+}
+:root[data-theme="dark"] .theme-toggle .icon-sun {
+  display: none;
+}
+:root[data-theme="light"] .theme-toggle .icon-moon {
+  display: none;
+}
+:root[data-theme="light"] .theme-toggle .icon-sun {
+  display: block;
+}
+
+/* ============================================================
+   Signature (footer branding)
+   ============================================================ */
+
+.signature-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding-top: var(--space-5);
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.signature-label {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.signature {
+  display: inline-block;
+  line-height: 0;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  /* Promote to its own layer so the hover transform stays GPU-composited. */
+  will-change: transform;
+  transition: transform var(--duration-base) var(--ease-out),
+    filter var(--duration-base) var(--ease-out);
+}
+
+.signature:hover,
+.signature:focus-visible {
+  transform: scale(1.04);
+  filter: drop-shadow(0 0 10px var(--accent-soft-strong));
+}
+
+.signature-mark {
+  width: 250px;
+  height: auto;
+  overflow: visible;
+}
+
+.sig-text {
+  font-family: "Segoe Script", "Bradley Hand", "Brush Script MT", "Snell Roundhand", cursive;
+  font-size: 30px;
+  fill: var(--text);
+}
+
+.sig-flourish {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  /* Set to the path's own length so the dash gap fully hides it at offset. */
+  stroke-dasharray: 460;
+  stroke-dashoffset: 460;
+}
+
+.sig-nib {
+  fill: var(--accent);
+  opacity: 0;
+}
+
+/* The whole signature replays on a ~7s cycle: ~2.5s of writing, a brief
+   ink-settle glow, a long hold, then a short fade that covers the reset. */
+.signature-mark .sig-sweep {
+  transform: translateX(-420px);
+  animation: sig-sweep 7s var(--ease-out) infinite;
+}
+
+.signature-mark .sig-nib {
+  animation: sig-nib 7s var(--ease-out) infinite;
+}
+
+.signature-mark .sig-flourish {
+  animation: sig-flourish 7s var(--ease-out) infinite;
+}
+
+.signature-mark .sig-ink {
+  animation: sig-ink 7s var(--ease-out) infinite;
+}
+
+@keyframes sig-sweep {
+  0% {
+    transform: translateX(-420px);
+  }
+  36%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes sig-nib {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  33% {
+    opacity: 1;
+  }
+  36% {
+    transform: translateX(390px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(390px);
+    opacity: 0;
+  }
+}
+
+@keyframes sig-flourish {
+  0%,
+  30% {
+    stroke-dashoffset: 460;
+  }
+  50%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sig-ink {
+  0%,
+  49% {
+    opacity: 1;
+    filter: none;
+  }
+  56% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px var(--accent-soft-strong));
+  }
+  64%,
+  93% {
+    opacity: 1;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+    filter: none;
+  }
+}
+
+/* Reduced motion: show the finished signature, never animate it. */
+@media (prefers-reduced-motion: reduce) {
+  .signature-mark .sig-sweep,
+  .signature-mark .sig-nib,
+  .signature-mark .sig-flourish,
+  .signature-mark .sig-ink {
+    animation: none !important;
+  }
+  .signature-mark .sig-sweep {
+    transform: translateX(0);
+  }
+  .signature-mark .sig-flourish {
+    stroke-dashoffset: 0;
+  }
+  .signature-mark .sig-nib {
+    opacity: 0;
+  }
 }
