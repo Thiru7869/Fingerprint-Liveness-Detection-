@@ -7,3 +7,6 @@ scikit-learn>=1.3
 matplotlib==3.8.4  # pinned: newer builds' compiled _image extension were blocked by this environment's Windows Application Control policy; 3.8.4 satisfies matplotlib>=3.7 and imports cleanly
 PyYAML>=6.0
 pytest>=7.4
+# Lets the capture-history tests exercise the real repository queries
+# (including the $push/$slice image cap) without a live MongoDB.
+mongomock>=4.3

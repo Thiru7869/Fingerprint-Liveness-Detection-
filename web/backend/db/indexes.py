@@ -15,6 +15,7 @@ from web.backend.db.models import (
     COLLECTION_AUDIT_LOGS,
     COLLECTION_CREDENTIALS,
     COLLECTION_DAILY_STATS,
+    COLLECTION_CAPTURE_SESSIONS,
     COLLECTION_DETECTIONS,
     COLLECTION_USERS,
 )
@@ -61,6 +62,22 @@ def ensure_indexes(db) -> None:
         )
 
         # Daily rollups: one document per calendar day.
+        # Capture history. The compound index matches the exact shape of every
+        # repository query (always session_id + user_id), and the TTL index on
+        # expires_at is what actually deletes stored images - history is
+        # transient by design, not an archive.
+        db[COLLECTION_CAPTURE_SESSIONS].create_index(
+            [("session_id", ASCENDING), ("user_id", ASCENDING)],
+            unique=True,
+            name="uniq_capture_session",
+        )
+        db[COLLECTION_CAPTURE_SESSIONS].create_index(
+            [("user_id", ASCENDING), ("created_at", DESCENDING)], name="idx_user_history"
+        )
+        db[COLLECTION_CAPTURE_SESSIONS].create_index(
+            [("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_capture_sessions"
+        )
+
         db[COLLECTION_DAILY_STATS].create_index([("date", ASCENDING)], unique=True, name="uniq_day")
 
         logger.info("Database: indexes ensured")

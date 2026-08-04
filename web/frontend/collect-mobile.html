@@ -77,9 +77,24 @@
         </div>
       </div>
 
+      <!-- Review step. Auto-uploading whatever the auto-capture happened to
+           grab gives no chance to reject a bad frame, and on a phone the
+           screen is often not where the user is looking at that moment. -->
+      <figure id="mobile-review" class="mobile-review hidden">
+        <img id="mobile-review-image" alt="The frame you just captured" />
+        <figcaption>Check the fingerprint is sharp and fills the frame.</figcaption>
+      </figure>
+
+      <div id="mobile-upload-progress" class="upload-progress-wrap hidden">
+        <div class="progress-track"><div id="mobile-upload-fill" class="progress-fill"></div></div>
+        <p id="mobile-upload-text" class="hint">Uploading…</p>
+      </div>
+
       <div class="button-row">
         <button id="mobile-start-btn" class="primary-button" type="button">Enable Camera</button>
         <button id="mobile-capture-btn" class="primary-button hidden" type="button">Capture Now</button>
+        <button id="mobile-upload-btn" class="primary-button hidden" type="button">Use this image</button>
+        <button id="mobile-retake-btn" class="secondary-button hidden" type="button">Retake</button>
       </div>
     </section>
 

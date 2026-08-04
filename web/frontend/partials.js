@@ -30,6 +30,7 @@ const NAV_ITEMS = [
   { label: "Collect", href: "/collect.html" },
   { label: "Learn", href: "/learn/index.html" },
   { label: "Dashboard", href: "/dashboard.html" },
+  { label: "History", href: "/history.html" },
   { label: "About", href: "/about.html" },
 ];
 
@@ -184,36 +185,23 @@ function renderFooter() {
         <span>Built with ❤ for the YellowSense Technical Assessment</span>
       </div>
       <div class="signature-block">
-        <span class="signature-label">Crafted by</span>
+        <span class="signature-label">Developed by</span>
         <a
           class="signature"
           href="${PORTFOLIO_URL}"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="P Thirumala Narasimha \u2014 open portfolio in a new tab"
+          aria-label="Poluru Thirumala Narasimha — open portfolio in a new tab"
         >
           <!--
-            Drawn, not typed. Each path is a real pen stroke rendered with
-            stroke-dashoffset, so the ink appears along the direction the pen
-            actually travels. A signature is a handful of continuous strokes
-            with the pen lifted between them - not one letter at a time -
-            which is why the name is split into three runs plus a flourish
-            rather than 21 glyphs.
+            Typographic, not drawn. The reveal is a clip-path wipe across a
+            single text node, so the name is real selectable text rather than
+            21 SVG paths - it stays legible at any size, needs no viewBox
+            maths, and a screen reader reads it directly.
           -->
-          <svg class="signature-mark" viewBox="0 0 460 96" xmlns="http://www.w3.org/2000/svg" role="img">
-            <title>P Thirumala Narasimha</title>
-            <g class="sig-ink" fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <path class="sig-stroke sig-stroke--1"
-                d="M30 86 C34 60 39 34 44 20 C47 10 62 9 65 20 C68 33 52 42 34 43" />
-              <path class="sig-stroke sig-stroke--2"
-                d="M78 24 C96 16 120 14 142 18 M112 16 C107 36 105 56 111 70 C115 78 124 76 129 66 M133 70 C130 50 132 28 137 14 C139 30 136 52 138 66 C142 55 148 48 154 48 C160 48 162 54 161 62 C160 68 162 71 166 70 C171 62 174 54 178 51 C182 48 185 51 184 58 C186 52 190 47 195 47 C200 47 201 54 200 62 C199 68 202 71 206 69 C209 60 213 51 218 48 C223 45 226 49 226 57 C229 49 233 45 238 46 C243 47 244 53 243 61 C247 52 252 47 257 47 C262 47 263 54 262 62 C261 68 264 71 268 69 M274 68 C271 48 273 26 278 13 C280 30 277 52 279 66 C283 55 288 48 294 48 C299 48 300 55 299 63 C298 69 301 72 305 70" />
-              <path class="sig-stroke sig-stroke--3"
-                d="M316 74 C314 54 316 30 321 16 C328 34 336 52 345 66 C347 48 348 28 352 14 C356 50 353 62 355 70 C359 58 364 50 370 50 C375 50 376 57 375 64 C374 70 377 73 381 71 C384 62 388 54 392 51 C396 48 399 51 398 58 C400 52 404 48 409 48 C414 48 415 55 414 63 C413 69 416 72 420 70 C423 62 427 55 431 53 M436 50 C433 34 435 22 439 16 C441 32 438 54 440 66 C443 56 447 50 452 51 C456 52 457 58 455 66 C453 76 449 84 443 88" />
-              <path class="sig-stroke sig-stroke--4 sig-flourish"
-                d="M26 92 C110 100 250 98 350 89 C400 84 434 76 452 68" />
-            </g>
-            <circle class="sig-nib" r="2.4" cx="0" cy="0" />
-          </svg>
+          <span class="signature-name" data-name="Poluru Thirumala Narasimha"
+            >Poluru Thirumala Narasimha</span
+          >
         </a>
       </div>
     </div>

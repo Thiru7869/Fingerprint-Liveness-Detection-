@@ -16,10 +16,14 @@ from web.backend.db import demo_data
 from web.backend.db.client import database
 from web.backend.db.models import (
     COLLECTION_AUDIT_LOGS,
+    COLLECTION_CAPTURE_SESSIONS,
     COLLECTION_CREDENTIALS,
     COLLECTION_DETECTIONS,
     COLLECTION_USERS,
+    MAX_IMAGES_PER_SESSION,
     AuditLogDocument,
+    CaptureImage,
+    CaptureSessionDocument,
     DetectionDocument,
     WebAuthnCredentialDocument,
     utcnow,
@@ -269,6 +273,131 @@ class DetectionRepository:
             return {"is_demo": True, **demo_data.demo_summary(days)}
 
 
+class CaptureSessionRepository:
+    """Capture history, including stored thumbnails.
+
+    Every method that reads or mutates a session takes user_id and filters on
+    it. Ownership is a query condition, never an if-statement after the fetch,
+    so there is no code path that loads someone else's session at all.
+    """
+
+    def create(self, session: CaptureSessionDocument) -> bool:
+        collection = database.collection(COLLECTION_CAPTURE_SESSIONS)
+        if collection is None:
+            return False
+        try:
+            collection.insert_one(session.model_dump())
+            return True
+        except Exception as exc:  # noqa: BLE001
+            logger.error("CaptureSessionRepository.create failed: %s", exc)
+            return False
+
+    def add_image(self, session_id: str, user_id: str, image: CaptureImage) -> dict:
+        """Append one image, enforcing the per-session cap.
+
+        The cap is applied here rather than in the route because this is the
+        only place every caller (desktop capture, mobile upload, any future
+        one) necessarily passes through.
+
+        Returns {"ok", "stored", "limit", "reason"}. Rejecting the sixth image
+        with a clear message beats silently dropping the oldest: these are the
+        user's own captures, and deleting one without being asked is the more
+        surprising behaviour of the two.
+        """
+        collection = database.collection(COLLECTION_CAPTURE_SESSIONS)
+        if collection is None:
+            return {"ok": False, "stored": 0, "limit": MAX_IMAGES_PER_SESSION, "reason": "unavailable"}
+
+        try:
+            existing = collection.find_one(
+                {"session_id": session_id, "user_id": user_id}, {"images": 1}
+            )
+            if existing is None:
+                return {"ok": False, "stored": 0, "limit": MAX_IMAGES_PER_SESSION, "reason": "not_found"}
+
+            stored = len(existing.get("images", []))
+            if stored >= MAX_IMAGES_PER_SESSION:
+                return {
+                    "ok": False,
+                    "stored": stored,
+                    "limit": MAX_IMAGES_PER_SESSION,
+                    "reason": "limit_reached",
+                }
+
+            # $push with $slice as a second line of defence: even if two
+            # uploads race past the count check above, the array cannot grow
+            # beyond the cap.
+            collection.update_one(
+                {"session_id": session_id, "user_id": user_id},
+                {
+                    "$push": {
+                        "images": {"$each": [image.model_dump()], "$slice": MAX_IMAGES_PER_SESSION}
+                    },
+                    "$set": {"updated_at": utcnow()},
+                },
+            )
+            return {
+                "ok": True,
+                "stored": stored + 1,
+                "limit": MAX_IMAGES_PER_SESSION,
+                "reason": None,
+            }
+        except Exception as exc:  # noqa: BLE001
+            logger.error("CaptureSessionRepository.add_image failed: %s", exc)
+            return {"ok": False, "stored": 0, "limit": MAX_IMAGES_PER_SESSION, "reason": "error"}
+
+    def list_for_user(self, user_id: str, limit: int = 25) -> dict:
+        """Newest-first history for one user, without the image payloads.
+
+        Thumbnails are excluded here so the list request stays small; the
+        detail endpoint fetches them for one session at a time.
+        """
+        collection = database.collection(COLLECTION_CAPTURE_SESSIONS)
+        if collection is None:
+            return {"is_demo": True, "items": []}
+        try:
+            cursor = (
+                collection.find({"user_id": user_id}, {"images.thumbnail_b64": 0})
+                .sort("created_at", -1)
+                .limit(limit)
+            )
+            return {"is_demo": False, "items": [_strip_id(doc) for doc in cursor]}
+        except Exception as exc:  # noqa: BLE001
+            logger.error("CaptureSessionRepository.list_for_user failed: %s", exc)
+            return {"is_demo": True, "items": []}
+
+    def get(self, session_id: str, user_id: str) -> Optional[dict]:
+        collection = database.collection(COLLECTION_CAPTURE_SESSIONS)
+        if collection is None:
+            return None
+        try:
+            return _strip_id(collection.find_one({"session_id": session_id, "user_id": user_id}))
+        except Exception as exc:  # noqa: BLE001
+            logger.error("CaptureSessionRepository.get failed: %s", exc)
+            return None
+
+    def delete(self, session_id: str, user_id: str) -> bool:
+        collection = database.collection(COLLECTION_CAPTURE_SESSIONS)
+        if collection is None:
+            return False
+        try:
+            result = collection.delete_one({"session_id": session_id, "user_id": user_id})
+            return result.deleted_count > 0
+        except Exception as exc:  # noqa: BLE001
+            logger.error("CaptureSessionRepository.delete failed: %s", exc)
+            return False
+
+    def delete_all_for_user(self, user_id: str) -> int:
+        collection = database.collection(COLLECTION_CAPTURE_SESSIONS)
+        if collection is None:
+            return 0
+        try:
+            return collection.delete_many({"user_id": user_id}).deleted_count
+        except Exception as exc:  # noqa: BLE001
+            logger.error("CaptureSessionRepository.delete_all_for_user failed: %s", exc)
+            return 0
+
+
 class AuditRepository:
     """Security event trail. Expires automatically via the TTL index."""
 
@@ -289,3 +418,4 @@ users = UserRepository()
 credentials = CredentialRepository()
 detections = DetectionRepository()
 audit = AuditRepository()
+capture_sessions = CaptureSessionRepository()

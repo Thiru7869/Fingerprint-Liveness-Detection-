@@ -18,6 +18,13 @@ const els = {
   placeholder: document.getElementById("mobile-placeholder"),
   overlay: document.getElementById("mobile-overlay"),
   canvas: document.getElementById("mobile-canvas"),
+  review: document.getElementById("mobile-review"),
+  reviewImage: document.getElementById("mobile-review-image"),
+  uploadBtn: document.getElementById("mobile-upload-btn"),
+  retakeBtn: document.getElementById("mobile-retake-btn"),
+  uploadProgress: document.getElementById("mobile-upload-progress"),
+  uploadFill: document.getElementById("mobile-upload-fill"),
+  uploadText: document.getElementById("mobile-upload-text"),
   instruction: document.getElementById("mobile-instruction"),
   checklist: document.getElementById("mobile-checklist"),
   checkBrightness: document.getElementById("mobile-check-brightness"),
@@ -76,7 +83,7 @@ const captureGuide = new CaptureGuide(
     },
     progressFill: els.progressFill,
   },
-  () => uploadCapture()
+  () => captureForReview()
 );
 
 function resizeOverlay() {
@@ -120,49 +127,139 @@ els.startBtn.addEventListener("click", async () => {
 window.addEventListener("resize", resizeOverlay);
 els.video.addEventListener("loadedmetadata", resizeOverlay);
 
-els.captureBtn.addEventListener("click", () => {
-  captureGuide.stop();
-  uploadCapture();
+els.uploadBtn.addEventListener("click", () => uploadCapture());
+els.retakeBtn.addEventListener("click", () => {
+  discardPending();
+  captureGuide.start();
 });
 
-function uploadCapture() {
+els.captureBtn.addEventListener("click", () => {
+  captureGuide.stop();
+  captureForReview();
+});
+
+// The frame awaiting the user's decision. Held as a Blob so the upload
+// sends exactly the bytes that were previewed.
+let pendingBlob = null;
+let pendingObjectUrl = null;
+
+/**
+ * Freeze the current frame and show it for review.
+ *
+ * Called by the auto-capture guide instead of uploading directly: the user
+ * gets to reject a blurred or badly framed shot before it is committed.
+ */
+function captureForReview() {
   const canvas = els.canvas;
   canvas.width = els.video.videoWidth;
   canvas.height = els.video.videoHeight;
   const context = canvas.getContext("2d");
   context.drawImage(els.video, 0, 0, canvas.width, canvas.height);
 
-  canvas.toBlob(async (blob) => {
+  canvas.toBlob((blob) => {
     if (!blob) {
       showError("Could not capture a frame from the camera.");
       captureGuide.start();
       return;
     }
 
-    els.loadingIndicator.classList.remove("hidden");
-    clearError();
-    try {
-      const formData = new FormData();
-      formData.append("file", blob, "capture.jpg");
-      const response = await apiFetch(`/api/collect/sessions/${encodeURIComponent(sessionId)}/upload`, {
-        method: "POST",
-        body: formData,
-      });
-      if (response.status === 404 || response.status === 409) {
-        showSection(els.invalidSection);
-        return;
-      }
-      if (!response.ok) {
-        throw new Error(await parseErrorDetail(response));
-      }
-      showSection(els.doneSection);
-    } catch (err) {
-      showError(err.message);
-      captureGuide.start();
-    } finally {
-      els.loadingIndicator.classList.add("hidden");
+    pendingBlob = blob;
+    if (pendingObjectUrl) URL.revokeObjectURL(pendingObjectUrl);
+    pendingObjectUrl = URL.createObjectURL(blob);
+
+    els.reviewImage.src = pendingObjectUrl;
+    els.review.classList.remove("hidden");
+    els.captureBtn.classList.add("hidden");
+    els.uploadBtn.classList.remove("hidden");
+    els.retakeBtn.classList.remove("hidden");
+
+    // Stop analysing while the user decides - the guide would otherwise keep
+    // running against a preview the user is no longer pointing at anything.
+    captureGuide.stop();
+  }, "image/jpeg", 0.92);
+}
+
+function discardPending() {
+  pendingBlob = null;
+  if (pendingObjectUrl) {
+    URL.revokeObjectURL(pendingObjectUrl);
+    pendingObjectUrl = null;
+  }
+  els.review.classList.add("hidden");
+  els.uploadBtn.classList.add("hidden");
+  els.retakeBtn.classList.add("hidden");
+  els.captureBtn.classList.remove("hidden");
+  els.uploadProgress.classList.add("hidden");
+  els.uploadFill.style.width = "0%";
+}
+
+function setUploadProgress(percent, message) {
+  els.uploadProgress.classList.remove("hidden");
+  els.uploadFill.style.width = percent + "%";
+  els.uploadText.textContent = message;
+}
+
+/**
+ * Upload the reviewed frame.
+ *
+ * XMLHttpRequest rather than fetch purely for upload progress events -
+ * fetch still cannot report request-body progress, and on a phone
+ * connection a multi-second upload with no feedback reads as a hang.
+ */
+function uploadCapture() {
+  if (!pendingBlob) return;
+
+  els.uploadBtn.disabled = true;
+  els.retakeBtn.disabled = true;
+  clearError();
+  setUploadProgress(0, "Uploading\u2026");
+
+  const formData = new FormData();
+  formData.append("file", pendingBlob, "capture.jpg");
+
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", `/api/collect/sessions/${encodeURIComponent(sessionId)}/upload`);
+  xhr.withCredentials = true;
+
+  xhr.upload.addEventListener("progress", (event) => {
+    if (!event.lengthComputable) return;
+    const percent = Math.round((event.loaded / event.total) * 100);
+    setUploadProgress(percent, percent < 100 ? `Uploading\u2026 ${percent}%` : "Processing\u2026");
+  });
+
+  xhr.addEventListener("load", () => {
+    els.uploadBtn.disabled = false;
+    els.retakeBtn.disabled = false;
+
+    if (xhr.status === 404 || xhr.status === 409) {
+      showSection(els.invalidSection);
+      return;
     }
-  }, "image/jpeg");
+    if (xhr.status < 200 || xhr.status >= 300) {
+      let detail = `Upload failed with status ${xhr.status}`;
+      try {
+        detail = JSON.parse(xhr.responseText).detail || detail;
+      } catch (_err) {
+        /* keep the status-code message */
+      }
+      showError(detail);
+      discardPending();
+      captureGuide.start();
+      return;
+    }
+
+    setUploadProgress(100, "Uploaded");
+    discardPending();
+    showSection(els.doneSection);
+  });
+
+  xhr.addEventListener("error", () => {
+    els.uploadBtn.disabled = false;
+    els.retakeBtn.disabled = false;
+    showError("Network error while uploading. Check your connection and try again.");
+  });
+
+  xhr.send(formData);
 }
 
 // ---------- Init: validate the session before ever requesting camera access ----------

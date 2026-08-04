@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Review your previous fingerprint capture sessions - stored predictions, thumbnails and model metadata, visible only to you." />
+  <title>Capture History — Fingerprint PAD</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzUzNDZlNiIvPjxwYXRoIGQ9Ik0xNiA3Yy00LjYgMC04LjcgMi4yLTExLjMgNS43IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNDUiLz48cGF0aCBkPSJNMTYgMTAuNmMtMy40IDAtNi40IDEuNy04LjMgNC40IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNjIiLz48cGF0aCBkPSJNMTYgMTQuMmMtMi4yIDAtNC4zIDEuMS01LjYgMyIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTYgMTcuOGMtMS4xIDAtMi4yLjU1LTIuOCAxLjQ1IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS45IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjIxLjQiIHI9IjEuMzUiIGZpbGw9IiNmZmZmZmYiLz48L3N2Zz4=" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pad-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <header class="hero hero--compact">
+    <div class="hero-inner">
+      <p class="learn-eyebrow">Your account</p>
+      <h1 class="hero-title">Capture History</h1>
+      <p class="hero-subtitle">
+        Previous capture sessions, with the predictions they produced. Visible only to you.
+      </p>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="learn-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/index.html">Home</a> <span aria-hidden="true">/</span>
+      <span aria-current="page">Capture History</span>
+    </nav>
+
+    <!-- Signed out: the honest state, not an error. -->
+    <section id="history-signed-out" class="learn-section hidden">
+      <h2>Sign in to view your capture history</h2>
+      <p>
+        Capture sessions are stored per user and are never shared. Nothing is stored at all for
+        anonymous captures, so there is no history to show until you sign in.
+      </p>
+      <a href="/api/auth/login" class="primary-button">Sign in with Google</a>
+    </section>
+
+    <!-- No database configured. -->
+    <section id="history-unavailable" class="learn-section hidden">
+      <h2>History storage is not configured</h2>
+      <p id="history-unavailable-detail" class="report-detail"></p>
+      <p class="report-note">
+        Capture and prediction continue to work normally; only the saving of past sessions is
+        unavailable.
+      </p>
+    </section>
+
+    <section id="history-panel" class="hidden">
+      <div class="history-toolbar">
+        <p id="history-summary" class="report-detail"></p>
+        <button id="history-clear-btn" class="secondary-button" type="button">Clear all history</button>
+      </div>
+
+      <div class="notice notice--info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>
+          Each session stores up to <strong>5 images</strong> as downscaled thumbnails, kept for
+          30 days and then deleted automatically. You can remove any session at any time.
+        </p>
+      </div>
+
+      <div id="history-empty" class="empty-state hidden">
+        <h3>No capture sessions yet</h3>
+        <p>Captures you make while signed in will appear here.</p>
+        <a href="/collect.html" class="primary-button">Go to capture</a>
+      </div>
+
+      <div id="history-skeleton" class="skeleton-gallery hidden">
+        <div class="skeleton-block skeleton-card"></div>
+        <div class="skeleton-block skeleton-card"></div>
+      </div>
+
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/api-base.js"></script>
+  <script src="/partials.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/history.js"></script>
+</body>
+</html>

@@ -104,6 +104,8 @@
   /* Type scale */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Inter", Roboto, Helvetica,
     Arial, sans-serif;
+  --font-script: "Segoe Script", "Bradley Hand", "Brush Script MT", "Snell Roundhand",
+    "Apple Chancery", cursive;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -2235,122 +2237,80 @@ kbd {
 
 .signature {
   display: inline-block;
-  line-height: 0;
   border-radius: var(--radius-sm);
   text-decoration: none;
-  /* Promote to its own layer so the hover transform stays GPU-composited. */
-  will-change: transform;
-  transition: transform var(--duration-base) var(--ease-out),
-    filter var(--duration-base) var(--ease-out);
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .signature:hover,
 .signature:focus-visible {
-  /* A slight lift in opacity only. The previous scale + coloured glow drew
-     more attention than a maker's mark should. */
-  opacity: 0.7;
+  /* Opacity and a hairline underline only - no transform, no glow. */
+  opacity: 0.72;
 }
 
-.signature-mark {
-  width: 250px;
-  height: auto;
-  overflow: visible;
+.signature:hover .signature-name,
+.signature:focus-visible .signature-name {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
 }
 
-/* Signature: real pen strokes, drawn.
+/* Signature.
 
-   Ink colour follows the text colour, so the signature is near-black on the
-   light theme and near-white on the dark one - the same treatment a printed
-   signature gets, rather than a coloured accent that reads as UI.
+   Typography, not illustration: one text node in a cursive face, revealed by
+   a clip-path wipe. Real text means it stays crisp at any size, scales with
+   the viewport, and is read directly by assistive tech - none of which was
+   true of the 21-path SVG this replaces.
 
-   Deliberately restrained: no glow, no bloom, no scaling. It draws once,
-   rests for most of the cycle, then quietly redraws. The pause is the point
-   - a mark on a product should be noticed once, not perform continuously. */
+   Ink follows --text, so the name is black on the light theme and white on
+   the dark one, the way a signature on paper would be. No glow, no scaling,
+   no coloured accent that would read as UI chrome. */
 
-.sig-stroke {
-  stroke: var(--text);
-  stroke-width: 2.2;
-  /* Comfortably longer than the longest path (679px), so dashoffset -> 0
-     fully reveals every stroke. */
-  stroke-dasharray: 900;
-  stroke-dashoffset: 900;
-  opacity: 0.92;
-  animation: sig-draw 16s cubic-bezier(0.32, 0.72, 0.35, 1) infinite;
+.signature-name {
+  display: inline-block;
+  font-family: var(--font-script);
+  /* Clamped rather than fixed: the name is long, and a fixed size either
+     wraps on a phone or looks lost on a wide footer. */
+  font-size: clamp(1.35rem, 1.05rem + 1.4vw, 2rem);
+  line-height: 1.35;
+  color: var(--text);
+  white-space: nowrap;
+
+  /* The reveal. Animating clip-path (compositor-friendly) rather than width
+     avoids reflowing the text on every frame, and unlike a steps() typewriter
+     it sweeps smoothly instead of snapping glyph by glyph. */
+  clip-path: inset(0 100% 0 0);
+  animation: signature-reveal 11s var(--ease-out) infinite;
 }
 
-.sig-stroke--1 { animation-delay: 0s; }
-.sig-stroke--2 { animation-delay: 0.5s; }
-.sig-stroke--3 { animation-delay: 1.3s; }
-
-/* The flourish is thinner and quicker - an underline is a flick, not a
-   considered stroke. */
-.sig-flourish {
-  stroke-width: 1.4;
-  opacity: 0.55;
-  animation-delay: 2.1s;
-}
-
-/* The nib rides the real geometry of stroke 2 via offset-path, so the dot
-   follows the drawn path rather than a keyframed approximation. */
-.sig-nib {
-  fill: var(--text);
-  opacity: 0;
-  offset-path: path("M78 24 C96 16 120 14 142 18 M105 22 C101 40 99 56 104 69 C108 78 118 76 124 67 C130 57 133 43 131 31 C137 45 139 60 146 69 C152 76 160 71 163 62 C166 53 166 44 165 38 C170 50 172 62 179 69 C186 75 194 70 197 60 C200 50 200 42 199 37 C204 48 207 60 214 68 C220 74 229 70 233 60 C237 50 238 42 237 36 C243 48 246 60 254 67 C261 72 269 67 272 58");
-  animation: sig-nib 16s cubic-bezier(0.32, 0.72, 0.35, 1) infinite;
-  animation-delay: 0.5s;
-}
-
-@keyframes sig-draw {
+@keyframes signature-reveal {
   0% {
-    stroke-dashoffset: 900;
-    opacity: 0.92;
+    clip-path: inset(0 100% 0 0);
+    opacity: 1;
   }
-  /* Drawing takes ~2.5s of the 16s cycle. The remainder is the rest. */
-  16% {
-    stroke-dashoffset: 0;
-    opacity: 0.92;
+  /* ~1.9s to write, then it simply sits there for most of the cycle. */
+  17% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
   }
-  92% {
-    stroke-dashoffset: 0;
-    opacity: 0.92;
+  86% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
   }
-  /* A soft fade out rather than a cut, then it draws again. */
-  99%, 100% {
-    stroke-dashoffset: 0;
+  /* Subtle fade, a beat of nothing, then it writes again. */
+  96%,
+  100% {
+    clip-path: inset(0 0 0 0);
     opacity: 0;
   }
 }
 
-@keyframes sig-nib {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  2% {
-    opacity: 0.75;
-  }
-  14% {
-    offset-distance: 100%;
-    opacity: 0.75;
-  }
-  17%, 100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-/* Reduced motion: present the finished signature, never draw it. */
+/* Reduced motion: present the finished name, never animate it. */
 @media (prefers-reduced-motion: reduce) {
-  .sig-stroke,
-  .sig-nib {
+  .signature-name {
     animation: none !important;
-  }
-  .sig-stroke {
-    stroke-dashoffset: 0;
-    opacity: 0.92;
-  }
-  .sig-nib {
-    opacity: 0;
+    clip-path: none;
+    opacity: 1;
   }
 }
 
@@ -4006,4 +3966,158 @@ main:focus {
   margin-top: var(--space-2);
   font-size: var(--text-xs);
   color: var(--text-faint);
+}
+
+/* ============================================================
+   Capture history
+   ============================================================ */
+
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.history-list {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.history-entry {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.history-entry-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.history-entry-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.history-entry-meta {
+  margin: 0.2rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.history-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.history-entry-details {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.history-entry-id {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  word-break: break-all;
+}
+
+.history-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.history-thumb {
+  margin: 0;
+}
+
+.history-thumb img {
+  width: 100%;
+  /* Reserves the box before the lazily-loaded thumbnail arrives. */
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+.history-thumb figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.history-verdict {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.history-verdict--live {
+  color: var(--live-ink);
+}
+
+.history-verdict--spoof {
+  color: var(--spoof-ink);
+}
+
+/* Mobile capture review */
+
+.mobile-review {
+  margin: var(--space-4) 0 0;
+  text-align: center;
+}
+
+.mobile-review img {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+}
+
+.mobile-review figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.upload-progress-wrap {
+  margin-top: var(--space-3);
+}
+
+.upload-progress-wrap .hint {
+  margin-top: var(--space-2);
+  text-align: center;
+}
+
+/* Pairing status while a QR session waits */
+
+.session-status--waiting::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.45rem;
+  border-radius: var(--radius-full);
+  background: var(--warn);
+  animation: camera-pulse 1.4s ease-in-out infinite;
 }

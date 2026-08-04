@@ -1,7 +1,11 @@
 "use strict";
 
 const API_BASE = "/api/collect";
-const STATUS_POLL_INTERVAL_MS = 2000;
+// 1.2s: fast enough that an upload from the phone appears essentially
+// immediately on the desktop, slow enough not to hammer the endpoint
+// while a QR code sits unscanned. Polling only runs while the phone
+// panel is open and a session exists.
+const STATUS_POLL_INTERVAL_MS = 1200;
 
 const els = {
   labelInputs: Array.from(document.querySelectorAll('#label-picker input[name="label"]')),
@@ -19,6 +23,7 @@ const els = {
   localOverlay: document.getElementById("local-overlay"),
   localHandOverlay: document.getElementById("local-hand-overlay"),
   handTrackingStatus: document.getElementById("hand-tracking-status"),
+  historyCount: document.getElementById("history-count"),
   localCanvas: document.getElementById("local-canvas"),
   localInstruction: document.getElementById("local-instruction"),
   localChecklist: document.getElementById("local-checklist"),
@@ -121,6 +126,18 @@ async function parseErrorDetail(response) {
   } catch (_err) {
     return `Request failed with status ${response.status}`;
   }
+}
+
+/**
+ * Show how many images this history session holds.
+ *
+ * Surfacing the count before the cap is reached is what stops "your session
+ * is full" from arriving as a surprise on the sixth capture.
+ */
+function updateHistoryCount(result) {
+  if (!els.historyCount) return;
+  els.historyCount.textContent = `${result.stored} of ${result.limit} images stored in history`;
+  els.historyCount.classList.remove("hidden");
 }
 
 function updateCountDisplays() {
@@ -511,6 +528,22 @@ async function captureLocal() {
       flashCaptureSuccess();
       showToast(`Saved ${body.filename}`);
       refreshProgress();
+
+      // Mirror into the signed-in user's history. Best-effort: a signed-out
+      // user or an unconfigured database stores nothing and says nothing,
+      // because the capture itself already succeeded.
+      if (window.HistoryClient) {
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        const result = await HistoryClient.storeCaptureInHistory(dataUrl, null, "desktop_webcam");
+        if (result.saved) {
+          updateHistoryCount(result);
+        } else if (result.full) {
+          showToast(
+            `History session is full (${result.limit} of ${result.limit}). Starting a new one.`
+          );
+          HistoryClient.resetHistorySession();
+        }
+      }
     } catch (err) {
       showError(err.message);
     } finally {
@@ -586,6 +619,9 @@ async function startPhoneSession() {
     els.qrImage.src = body.qr_data_uri;
     els.qrArea.classList.remove("hidden");
     els.phoneIntro.classList.add("hidden");
+    els.sessionStatus.textContent = "Waiting for your phone to scan the code…";
+    els.sessionStatus.classList.remove("session-status--captured");
+    els.sessionStatus.classList.add("session-status--waiting");
     startStatusPolling();
   } catch (err) {
     showError(err.message);
@@ -596,6 +632,9 @@ async function startPhoneSession() {
 
 function startStatusPolling() {
   stopStatusPolling();
+  // Fire once straight away: a phone that uploads before the first interval
+  // elapses would otherwise appear to hang for a second.
+  pollSessionStatus();
   statusPollTimer = setInterval(pollSessionStatus, STATUS_POLL_INTERVAL_MS);
 }
 
@@ -628,6 +667,7 @@ async function pollSessionStatus() {
       capturedCount += 1;
       updateCountDisplays();
       els.sessionStatus.textContent = `Received ${body.filename} from your phone.`;
+      els.sessionStatus.classList.remove("session-status--waiting");
       els.sessionStatus.classList.add("session-status--captured");
 
       // Show what actually arrived. A filename only tells you something was

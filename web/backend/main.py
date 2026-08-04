@@ -33,7 +33,7 @@ from pydantic import BaseModel
 # it pulls in torch (~37s), and importing it at module scope meant uvicorn
 # could not serve even a static page until that finished. See
 # web/backend/inference_service.py's module docstring.
-from web.backend import analytics, capture
+from web.backend import analytics, capture, history
 from web.backend import config as deployment_config
 from web.backend.auth import router as auth_router
 from web.backend.inference_service import InferenceService
@@ -313,6 +313,7 @@ async def add_cache_headers(request, call_next):
 
 app.include_router(capture.router)
 app.include_router(analytics.router)
+app.include_router(history.router)
 app.include_router(auth_router.router)
 
 # Mounted last so the /api/* routes above always take precedence over static file serving.
