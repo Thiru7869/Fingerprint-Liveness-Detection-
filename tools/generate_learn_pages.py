@@ -466,6 +466,11 @@ TOPICS: dict[str, dict] = {
                 ("Is the captured image stored?", "No. Predictions keep only metadata - verdict, score, latency. The image itself is never written to disk or database."),
                 ("What latency should I expect?", "Well under the 500ms CPU budget on typical hardware once the model is warm."),
             ]),
+            refs([
+                ("ISO/IEC 30107-1 &mdash; PAD framework and vocabulary", "https://www.iso.org/standard/53227.html"),
+                ("LivDet &mdash; Liveness Detection Competition series and datasets", "https://livdet.org/"),
+                ("Marcel et al. &mdash; Handbook of Biometric Anti-Spoofing", "https://link.springer.com/book/10.1007/978-3-319-92627-8"),
+            ]),
         ],
     },
     "print-attack": {
@@ -905,6 +910,11 @@ TOPICS: dict[str, dict] = {
                 ("Is anything recorded when signed out?", "Detection metadata is recorded anonymously - no user id. With no database configured, nothing is persisted at all."),
                 ("Can I export the data?", "Yes, the dashboard exports the trend series as CSV."),
                 ("Why are aggregates pre-computed?", "Daily rollups keep the dashboard responsive without scanning the full detection history on every load."),
+            ]),
+            refs([
+                ("ISO/IEC 30107-3 &mdash; the source of the APCER and BPCER definitions used here", "https://www.iso.org/standard/79520.html"),
+                ("NIST FRVT / PAD reporting guidance on operating points", "https://www.nist.gov/programs-projects/presentation-attack-detection"),
+                ("Fawcett (2006) &mdash; An introduction to ROC analysis", "https://doi.org/10.1016/j.patrec.2005.10.010"),
             ]),
         ],
     },

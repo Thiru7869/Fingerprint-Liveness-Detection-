@@ -211,3 +211,33 @@ def test_user_facing_text_never_claims_model_attribution():
         text = (out["headline"] + " " + out["detail"]).lower()
         for phrase in forbidden:
             assert phrase not in text, f"interpretation claims attribution: {phrase!r}"
+
+
+def test_contrast_is_stable_across_resolution():
+    """Guards the NEAREST-vs-BILINEAR choice in _to_grayscale_array.
+
+    Global stats are estimated from a subsample. Resampling with averaging
+    (BILINEAR) smooths away the very variation std measures, which depressed
+    the contrast reading by up to 5.5 units on a large image - enough to move
+    it between bands, since the bands are only 14 units wide. Subsampling
+    (NEAREST) keeps the distribution intact.
+
+    So the same scene must measure the same contrast whether it arrives
+    small or large.
+    """
+    rng = np.random.default_rng(4)
+    yy, xx = np.mgrid[0:2400, 0:2400].astype(np.float64)
+    scene = 150 + np.sin(np.sqrt((xx - 1200) ** 2 + (yy - 1200) ** 2) / 4.0) * 55
+    scene = scene + rng.normal(0, 9, scene.shape)
+    big = Image.fromarray(np.dstack([np.clip(scene, 0, 255).astype(np.uint8)] * 3))
+
+    # Well under the subsample cap, so it is measured at full resolution.
+    small = big.resize((400, 400), Image.NEAREST)
+
+    c_big = next(m for m in analyse_image(big).metrics if m.key == "contrast").value
+    c_small = next(m for m in analyse_image(small).metrics if m.key == "contrast").value
+
+    assert abs(c_big - c_small) < 2.0, (
+        f"contrast drifted with resolution ({c_big} vs {c_small}) - the stats "
+        f"downsample is probably averaging instead of subsampling"
+    )

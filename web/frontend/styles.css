@@ -42,6 +42,7 @@
   /* Background for white text sitting on accent. In light mode --accent
      already clears 4.5:1 against white; dark mode needs a darker value. */
   --accent-strong: var(--accent-600);
+  --accent-ink: var(--accent);
   --accent-hover: var(--accent-700);
   --accent-soft: var(--accent-50);
   --accent-soft-strong: var(--accent-100);
@@ -50,15 +51,22 @@
   /* Semantic */
   --live: #0d9165;
   --live-soft: #e7f8f1;
+  /* 'ink' variants are for TEXT sitting on the matching --*-soft
+     background. The base colours are tuned as fills and measure
+     3.6-4.0:1 as small text on their own soft tint - under the 4.5
+     small text needs. Fills are unchanged; only text uses these. */
+  --live-ink: #0a7150;
   --live-strong: #056945;
   --spoof: #dc3545;
   --spoof-soft: #fdecee;
+  --spoof-ink: #b52332;
   --spoof-strong: #a3202d;
   /* Darkened from #b6650a, which measured 4.33:1 on white and 3.88:1 on
      its own soft background - both under 4.5. This clears every light
      surface it is used on. */
   --warn: #9c5507;
   --warn-soft: #fdf1e0;
+  --warn-ink: var(--warn);
   --danger-bg: #fdecee;
   --danger-text: #a3202d;
   --success-bg: #e7f8f1;
@@ -69,7 +77,13 @@
   --shadow-sm: 0 1px 3px rgba(21, 23, 28, 0.06), 0 1px 2px rgba(21, 23, 28, 0.04);
   --shadow-md: 0 6px 16px rgba(21, 23, 28, 0.08), 0 2px 4px rgba(21, 23, 28, 0.04);
   --shadow-lg: 0 16px 40px rgba(21, 23, 28, 0.12), 0 4px 10px rgba(21, 23, 28, 0.06);
-  --shadow-focus: 0 0 0 3px var(--accent-soft-strong);
+  /* Solid ring, not a translucent halo. The previous
+     0 0 0 3px var(--accent-soft-strong) measured 1.26-1.38:1 against the
+     surfaces behind it - WCAG 2.2 (2.4.11) wants 3:1 for a focus
+     indicator, so keyboard focus was effectively invisible. The inner
+     surface-coloured band separates the ring from the control's own
+     border so it stays legible on accent-filled buttons too. */
+  --shadow-focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 
   /* Radius scale */
   --radius-sm: 8px;
@@ -129,18 +143,26 @@
     --accent-500: #7a76ff;
     --accent: var(--accent-500);
     --accent-strong: #655fe8;
+  --accent-ink: var(--accent-400);
+    --accent-ink: var(--accent-400);
     --accent-hover: var(--accent-400);
     --accent-soft: rgba(99, 91, 255, 0.14);
     --accent-soft-strong: rgba(99, 91, 255, 0.24);
 
     --live: #34d399;
     --live-soft: rgba(13, 145, 101, 0.16);
+  --live-ink: var(--live);
+    --live-ink: var(--live);
     --live-strong: #6ee7b7;
     --spoof: #f87171;
     --spoof-soft: rgba(220, 53, 69, 0.16);
+  --spoof-ink: var(--spoof);
+    --spoof-ink: var(--spoof);
     --spoof-strong: #fca5a5;
     --warn: #f0a733;
     --warn-soft: rgba(182, 101, 10, 0.16);
+  --warn-ink: var(--warn);
+    --warn-ink: var(--warn);
     --danger-bg: rgba(220, 53, 69, 0.16);
     --danger-text: #fca5a5;
     --success-bg: rgba(13, 145, 101, 0.16);
@@ -150,7 +172,13 @@
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
-    --shadow-focus: 0 0 0 3px var(--accent-soft-strong);
+    /* Solid ring, not a translucent halo. The previous
+     0 0 0 3px var(--accent-soft-strong) measured 1.26-1.38:1 against the
+     surfaces behind it - WCAG 2.2 (2.4.11) wants 3:1 for a focus
+     indicator, so keyboard focus was effectively invisible. The inner
+     surface-coloured band separates the ring from the control's own
+     border so it stays legible on accent-filled buttons too. */
+  --shadow-focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
   }
 }
 
@@ -189,7 +217,13 @@
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
-  --shadow-focus: 0 0 0 3px var(--accent-soft-strong);
+  /* Solid ring, not a translucent halo. The previous
+     0 0 0 3px var(--accent-soft-strong) measured 1.26-1.38:1 against the
+     surfaces behind it - WCAG 2.2 (2.4.11) wants 3:1 for a focus
+     indicator, so keyboard focus was effectively invisible. The inner
+     surface-coloured band separates the ring from the control's own
+     border so it stays legible on accent-filled buttons too. */
+  --shadow-focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
 
 /* ============================================================
@@ -3637,19 +3671,19 @@ main:focus {
 .report-heading-tag--model {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .report-heading-tag--measured {
   border-color: var(--live);
   background: var(--live-soft);
-  color: var(--live);
+  color: var(--live-ink);
 }
 
 .report-heading-tag--guidance {
   border-color: var(--warn);
   background: var(--warn-soft);
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .report-headline {
@@ -3822,19 +3856,19 @@ main:focus {
   letter-spacing: 0.05em;
   border: 1px solid var(--live);
   background: var(--live-soft);
-  color: var(--live);
+  color: var(--live-ink);
 }
 
 .quality-badge--warn {
   border-color: var(--warn);
   background: var(--warn-soft);
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .quality-badge--poor {
   border-color: var(--spoof);
   background: var(--spoof-soft);
-  color: var(--spoof);
+  color: var(--spoof-ink);
 }
 
 /* Per-check list */
