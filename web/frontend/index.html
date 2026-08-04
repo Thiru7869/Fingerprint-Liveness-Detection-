@@ -243,7 +243,7 @@
       <div class="confidence-row">
         <div class="confidence-label">
           <span>Confidence</span>
-          <span id="result-confidence-value">—</span>
+          <span id="result-confidence-value">&mdash;</span>
         </div>
         <div class="confidence-track">
           <div id="result-confidence-fill" class="confidence-fill"></div>
@@ -252,10 +252,113 @@
 
       <dl class="result-details">
         <dt>Liveness score (P(LIVE))</dt>
-        <dd id="result-score">—</dd>
+        <dd id="result-score">&mdash;</dd>
+        <dt>Decision threshold</dt>
+        <dd id="result-threshold">&mdash;</dd>
         <dt>Inference time</dt>
-        <dd id="result-latency">—</dd>
+        <dd id="result-latency">&mdash;</dd>
       </dl>
+
+      <!-- Section 1: what the MODEL reported. Derived only from its score and
+           the calibrated threshold - no feature attribution is possible. -->
+      <section class="report-block" aria-labelledby="report-model-heading">
+        <h3 id="report-model-heading" class="report-heading">
+          <span class="report-heading-tag report-heading-tag--model">From the model</span>
+          Confidence interpretation
+        </h3>
+        <p id="result-interpretation-headline" class="report-headline">&mdash;</p>
+        <p id="result-interpretation-detail" class="report-detail">&mdash;</p>
+        <div class="margin-scale" aria-hidden="true">
+          <div class="margin-scale-track">
+            <div id="margin-scale-threshold" class="margin-scale-threshold"></div>
+            <div id="margin-scale-marker" class="margin-scale-marker"></div>
+          </div>
+          <div class="margin-scale-ends"><span>0.0 &middot; SPOOF</span><span>LIVE &middot; 1.0</span></div>
+        </div>
+      </section>
+
+      <!-- Section 2: what was MEASURED from the image, independently of the
+           model. Never presented as the reason for the verdict. -->
+      <section class="report-block" aria-labelledby="report-quality-heading">
+        <h3 id="report-quality-heading" class="report-heading">
+          <span class="report-heading-tag report-heading-tag--measured">Measured from your image</span>
+          Image quality assessment
+        </h3>
+        <div class="quality-summary">
+          <div class="quality-gauge">
+            <svg viewBox="0 0 120 120" role="img" aria-labelledby="quality-gauge-label">
+              <title id="quality-gauge-label">Capture quality score</title>
+              <circle class="gauge-track" cx="60" cy="60" r="50" />
+              <circle id="quality-gauge-arc" class="gauge-arc" cx="60" cy="60" r="50" />
+              <text id="quality-gauge-value" class="gauge-value" x="60" y="66">&mdash;</text>
+            </svg>
+          </div>
+          <div class="quality-summary-text">
+            <span id="quality-status-badge" class="quality-badge">&mdash;</span>
+            <p id="quality-summary-text" class="report-detail">&mdash;</p>
+            <p class="report-note">
+              These are arithmetic measurements of the submitted image. They describe the
+              evidence the model was given &mdash; not what the model looked at. This
+              classifier outputs a score and nothing else, so no feature-level reason for
+              the verdict can honestly be shown.
+            </p>
+          </div>
+        </div>
+        <ul id="quality-metrics" class="quality-metrics"></ul>
+      </section>
+
+      <!-- Section 3: general domain knowledge, true regardless of this image. -->
+      <details class="report-block report-block--collapsible">
+        <summary>
+          <span class="report-heading-tag report-heading-tag--guidance">General guidance</span>
+          Educational notes &mdash; not specific to this image
+        </summary>
+        <div class="report-block-body">
+          <p class="report-detail">
+            The notes below are general background on fingerprint presentation attacks. They
+            are <strong>not</strong> derived from your image or from the model's output.
+          </p>
+          <ul class="guidance-list">
+            <li><strong>Printed attacks</strong> usually betray themselves through halftone dot
+              structure, ink bleed and paper fibre &mdash; regular patterns skin does not have.</li>
+            <li><strong>Screen replays</strong> tend to show pixel-grid moir&eacute;, uniform
+              backlighting and specular glare from the glass.</li>
+            <li><strong>Live fingertips</strong> show continuous ridge flow, uneven contact
+              pressure and 3D shading that falls off toward the edges of the pad.</li>
+            <li>A liveness verdict answers <em>&ldquo;is this a real finger?&rdquo;</em> only. It
+              does not identify whose finger it is, and it is not an authentication decision.</li>
+          </ul>
+          <a href="/learn/index.html" class="link-button">Read the full Knowledge Center &rarr;</a>
+        </div>
+      </details>
+
+      <!-- Section 4: pipeline provenance. -->
+      <details class="report-block report-block--collapsible">
+        <summary>
+          <span class="report-heading-tag">Technical</span>
+          Processing pipeline &amp; model details
+        </summary>
+        <div class="report-block-body">
+          <dl class="result-details result-details--tech">
+            <dt>Model</dt>
+            <dd id="tech-model">&mdash;</dd>
+            <dt>Model version</dt>
+            <dd id="tech-version">&mdash;</dd>
+            <dt>Image submitted</dt>
+            <dd id="tech-dimensions">&mdash;</dd>
+            <dt>Processed at</dt>
+            <dd id="tech-timestamp">&mdash;</dd>
+          </dl>
+          <p class="report-note">Stage timings</p>
+          <ul id="tech-timings" class="timing-list"></ul>
+          <p class="report-note">
+            Pipeline: decode &rarr; quality measurement &rarr; resize to the model's input &rarr;
+            ImageNet normalisation &rarr; MobileNetV3-Small forward pass &rarr; softmax &rarr;
+            threshold comparison. The uploaded image is held in memory for the request only and
+            is never written to disk.
+          </p>
+        </div>
+      </details>
     </section>
 
     <div id="loading-indicator" class="loading hidden">

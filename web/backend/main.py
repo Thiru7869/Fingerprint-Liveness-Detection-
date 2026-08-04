@@ -17,6 +17,7 @@ instructions.
 from __future__ import annotations
 
 import logging
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import List
@@ -71,10 +72,44 @@ service = InferenceService()
 
 
 class PredictionResponse(BaseModel):
+    """The model's decision plus everything that can honestly be said around it.
+
+    Three kinds of information live here and the field names keep them apart
+    on purpose, because conflating them would amount to inventing model
+    reasoning:
+
+    - the model's own outputs: prediction, score, confidence, threshold
+    - measurements of the submitted image: `quality`
+    - an interpretation of the model's certainty derived only from its score
+      and the calibrated threshold: `confidence_interpretation`
+
+    The model is a binary classifier. It exposes no feature attribution, so
+    nothing in this response claims to know *what the model looked at*.
+    """
+
     prediction: str
     confidence: float
     score: float
     inference_time_ms: float
+
+    # The calibrated operating point the decision was made against. Returned
+    # so a caller can see the decision rule rather than take the verdict on
+    # trust.
+    threshold: float | None = None
+
+    model_name: str = "mobilenet_v3_small"
+    model_version: str = "1.0.0"
+
+    # Per-stage server timings, so the client can attribute latency instead of
+    # showing one opaque total.
+    timings_ms: dict = {}
+
+    # Objective measurements of the input image (src/image_quality.py).
+    quality: dict = {}
+
+    # Reading of the model's certainty, derived from score vs threshold only.
+    confidence_interpretation: dict = {}
+
     # Set when the input was a generated demo tile. Callers must not read such
     # a result as evidence of biometric accuracy; it only shows the pipeline
     # runs end to end.
@@ -106,7 +141,14 @@ def _run_prediction(image: Image.Image, source: str = "upload") -> PredictionRes
     if not service.is_ready:
         raise HTTPException(status_code=503, detail=service.status_message)
 
+    from src.image_quality import analyse_image, interpret_confidence
     from src.inference import InferenceError, predict_image
+
+    # Measured before inference and independently of it. These numbers
+    # describe the image, not the model's reasoning.
+    quality_start = time.perf_counter()
+    quality = analyse_image(image)
+    quality_ms = (time.perf_counter() - quality_start) * 1000.0
 
     try:
         result = predict_image(
@@ -123,9 +165,21 @@ def _run_prediction(image: Image.Image, source: str = "upload") -> PredictionRes
 
     return PredictionResponse(
         prediction=result.label.upper(),
+        # Not rounded harder than the model's own precision warrants: these
+        # are the values it produced, to 4dp.
         confidence=round(result.confidence, 4),
         score=round(result.score, 4),
         inference_time_ms=round(result.latency_ms, 2),
+        threshold=service.threshold,
+        model_version=app.version,
+        timings_ms={
+            "quality_analysis": round(quality_ms, 2),
+            "preprocess_and_inference": round(result.latency_ms, 2),
+        },
+        quality=quality.as_dict(),
+        confidence_interpretation=interpret_confidence(
+            result.score, service.threshold, result.label
+        ),
     )
 
 

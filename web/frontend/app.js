@@ -47,6 +47,21 @@ const els = {
   resultConfidenceFill: document.getElementById("result-confidence-fill"),
   resultScore: document.getElementById("result-score"),
   resultLatency: document.getElementById("result-latency"),
+  resultThreshold: document.getElementById("result-threshold"),
+  interpretationHeadline: document.getElementById("result-interpretation-headline"),
+  interpretationDetail: document.getElementById("result-interpretation-detail"),
+  marginScaleThreshold: document.getElementById("margin-scale-threshold"),
+  marginScaleMarker: document.getElementById("margin-scale-marker"),
+  qualityGaugeArc: document.getElementById("quality-gauge-arc"),
+  qualityGaugeValue: document.getElementById("quality-gauge-value"),
+  qualityStatusBadge: document.getElementById("quality-status-badge"),
+  qualitySummaryText: document.getElementById("quality-summary-text"),
+  qualityMetrics: document.getElementById("quality-metrics"),
+  techModel: document.getElementById("tech-model"),
+  techVersion: document.getElementById("tech-version"),
+  techDimensions: document.getElementById("tech-dimensions"),
+  techTimestamp: document.getElementById("tech-timestamp"),
+  techTimings: document.getElementById("tech-timings"),
 
   loadingIndicator: document.getElementById("loading-indicator"),
   errorBanner: document.getElementById("error-banner"),
@@ -132,8 +147,16 @@ function renderResult(data) {
   els.resultConfidenceFill.style.width = confidencePercent + "%";
   els.resultConfidenceFill.className = "confidence-fill " + (isLive ? "live" : "spoof");
 
+  // Shown at the precision the model actually produced (4dp) - rounding
+  // harder would imply a certainty the score does not carry.
   els.resultScore.textContent = data.score.toFixed(4);
+  els.resultThreshold.textContent =
+    data.threshold == null ? "not calibrated" : data.threshold.toFixed(4);
   els.resultLatency.textContent = data.inference_time_ms.toFixed(2) + " ms";
+
+  renderInterpretation(data);
+  renderQuality(data.quality);
+  renderTechnical(data);
 
   // A score on a generated tile is a real number about a fake input. Say so
   // next to the number rather than only in the gallery's section note.
@@ -141,6 +164,105 @@ function renderResult(data) {
 
   els.resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
   showToast("Prediction complete");
+}
+
+const STATUS_ICONS = {
+  good: "\u2713",
+  warn: "!",
+  poor: "\u00d7",
+};
+
+/**
+ * The model's own numbers, and what they do and don't establish.
+ *
+ * The margin matters more than the confidence percentage: 0.9901 against a
+ * threshold of 0.99 is a coin-flip dressed up as 99% certainty. The scale
+ * plots both so the gap is visible rather than asserted.
+ */
+function renderInterpretation(data) {
+  const interp = data.confidence_interpretation || {};
+  els.interpretationHeadline.textContent = interp.headline || "\u2014";
+  els.interpretationDetail.textContent = interp.detail || "";
+
+  els.interpretationHeadline.className =
+    "report-headline report-headline--" + (interp.band || "unavailable");
+
+  if (data.threshold != null) {
+    els.marginScaleThreshold.style.left = (data.threshold * 100).toFixed(2) + "%";
+    els.marginScaleMarker.style.left = (data.score * 100).toFixed(2) + "%";
+    els.marginScaleMarker.classList.toggle("margin-scale-marker--live", data.prediction === "LIVE");
+  }
+}
+
+/** Measurements of the image. Never described as the model's reasoning. */
+function renderQuality(quality) {
+  if (!quality || !quality.metrics) return;
+
+  const score = quality.overall_score;
+  els.qualityGaugeValue.textContent = score;
+
+  // r=50 circle: circumference 2*pi*50. Offset the dash to fill by score%.
+  const circumference = 2 * Math.PI * 50;
+  els.qualityGaugeArc.style.strokeDasharray = String(circumference);
+  els.qualityGaugeArc.style.strokeDashoffset = String(circumference * (1 - score / 100));
+  els.qualityGaugeArc.setAttribute("class", "gauge-arc gauge-arc--" + quality.overall_status);
+
+  els.qualityStatusBadge.textContent = quality.overall_status.toUpperCase();
+  els.qualityStatusBadge.className = "quality-badge quality-badge--" + quality.overall_status;
+  els.qualitySummaryText.textContent = quality.summary;
+
+  els.qualityMetrics.innerHTML = "";
+  quality.metrics.forEach((metric) => {
+    const li = document.createElement("li");
+    li.className = "quality-metric quality-metric--" + metric.status;
+
+    const head = document.createElement("div");
+    head.className = "quality-metric-head";
+
+    const icon = document.createElement("span");
+    icon.className = "quality-metric-icon";
+    icon.textContent = STATUS_ICONS[metric.status];
+    // The icon repeats the status that the class colours; give assistive
+    // tech the word rather than a bare glyph.
+    icon.setAttribute("aria-label", metric.status);
+    icon.setAttribute("role", "img");
+
+    const name = document.createElement("span");
+    name.className = "quality-metric-name";
+    name.textContent = metric.label;
+
+    const value = document.createElement("span");
+    value.className = "quality-metric-value";
+    value.textContent = metric.display;
+
+    head.append(icon, name, value);
+
+    const detail = document.createElement("p");
+    detail.className = "quality-metric-detail";
+    detail.textContent = metric.detail;
+
+    li.append(head, detail);
+    els.qualityMetrics.appendChild(li);
+  });
+}
+
+function renderTechnical(data) {
+  els.techModel.textContent = data.model_name || "\u2014";
+  els.techVersion.textContent = data.model_version || "\u2014";
+
+  const q = data.quality || {};
+  els.techDimensions.textContent =
+    q.width && q.height ? `${q.width} \u00d7 ${q.height} px (${q.megapixels} MP)` : "\u2014";
+  els.techTimestamp.textContent = new Date().toLocaleString();
+
+  els.techTimings.innerHTML = "";
+  const timings = data.timings_ms || {};
+  Object.keys(timings).forEach((stage) => {
+    const li = document.createElement("li");
+    const label = stage.replace(/_/g, " ");
+    li.innerHTML = `<span>${label}</span><span>${timings[stage].toFixed(2)} ms</span>`;
+    els.techTimings.appendChild(li);
+  });
 }
 
 function resetResult() {
