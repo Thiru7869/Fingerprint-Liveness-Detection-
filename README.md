@@ -15,6 +15,21 @@ and a FastAPI web app with analytics, authentication and a documentation site.
 
 ---
 
+## Live Demo
+
+| Service | URL |
+|---------|-----|
+| Web Application | https://fingerprint-liveness-detection-b4wv.onrender.com |
+
+The deployed application includes:
+
+- Prediction demo
+- Live webcam detection
+- Dataset collection
+- Analytics dashboard
+- Knowledge Center
+- Authentication
+
 ## Table of Contents
 
 - [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture)
