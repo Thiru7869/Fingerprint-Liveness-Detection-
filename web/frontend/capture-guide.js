@@ -135,6 +135,9 @@ class CaptureGuide {
     this._consecutiveGoodTicks = 0;
     this._lastMetrics = null;
     this._progress = 0;
+    this._externalGuidance = null;
+    this._wantsRunning = false;
+    this._onVisibility = () => this._handleVisibilityChange();
   }
 
   /** Call after the video's dimensions are known (e.g. on 'loadedmetadata' or window resize). */
@@ -150,11 +153,17 @@ class CaptureGuide {
     this._previousGrayFrame = null;
     this._progress = 0;
     this.stop();
-    this._timer = setInterval(() => this._tick(), ANALYSIS_INTERVAL_MS);
+    this._wantsRunning = true;
+    document.addEventListener("visibilitychange", this._onVisibility);
+    if (document.visibilityState !== "hidden") {
+      this._timer = setInterval(() => this._tick(), ANALYSIS_INTERVAL_MS);
+    }
     this._startRenderLoop();
   }
 
   stop() {
+    this._wantsRunning = false;
+    document.removeEventListener("visibilitychange", this._onVisibility);
     if (this._timer) {
       clearInterval(this._timer);
       this._timer = null;
@@ -178,6 +187,31 @@ class CaptureGuide {
       this._rafId = requestAnimationFrame(render);
     };
     this._rafId = requestAnimationFrame(render);
+  }
+
+  /**
+   * Suspend analysis while the tab is hidden.
+   *
+   * Found while debugging the render loop: browsers suspend
+   * requestAnimationFrame in a background tab, but setInterval keeps firing.
+   * So the overlay froze while the quality checks kept accumulating - and
+   * auto-capture could fire, saving a frame, with the page not even visible.
+   * Capturing someone's camera while they are looking at another tab is not
+   * acceptable, so analysis now stops with the rendering.
+   */
+  _handleVisibilityChange() {
+    if (document.visibilityState === "hidden") {
+      if (this._timer) {
+        clearInterval(this._timer);
+        this._timer = null;
+      }
+      // Reset progress: a run of "good" ticks from before the tab was
+      // hidden should not count toward a capture the user cannot see.
+      this._consecutiveGoodTicks = 0;
+      this._progress = 0;
+    } else if (this._wantsRunning && !this._timer) {
+      this._timer = setInterval(() => this._tick(), ANALYSIS_INTERVAL_MS);
+    }
   }
 
   _analyzeFrame() {
@@ -231,12 +265,26 @@ class CaptureGuide {
    * Ordered by what blocks capture first: a dark frame makes the sharpness
    * reading meaningless, so exposure is corrected before focus.
    */
+  /**
+   * Let a more specific guidance source override the instruction line.
+   *
+   * Hand tracking knows where the fingertip actually is; these image
+   * statistics only know how the guide region looks. When both have
+   * something to say, the landmark-based message is the more actionable
+   * one, so it wins - and passing null hands the line back.
+   */
+  setExternalGuidance(text) {
+    this._externalGuidance = text || null;
+  }
+
   _updateInstructionText(checks, metrics) {
     const instruction = this._refs.instruction;
     if (!instruction) return;
 
     let message;
-    if (!checks.centered && metrics.variance < CONTENT_VARIANCE_MIN / 2) {
+    if (this._externalGuidance) {
+      message = this._externalGuidance;
+    } else if (!checks.centered && metrics.variance < CONTENT_VARIANCE_MIN / 2) {
       // Almost no tonal variation inside the guide - nothing is in it.
       message = "Place your fingertip inside the guide";
     } else if (!checks.brightness) {

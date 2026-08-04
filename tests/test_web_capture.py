@@ -218,7 +218,14 @@ def test_session_status_reflects_pending_then_captured(client, monkeypatch):
     session_id = create_response.json()["session_id"]
 
     status_response = client.get(f"/api/collect/sessions/{session_id}/status")
-    assert status_response.json() == {"status": "pending", "label": "live", "filename": None}
+    assert status_response.json() == {
+        "status": "pending",
+        "label": "live",
+        "filename": None,
+        # Present but null until a phone actually uploads something, so the
+        # desktop page can key its preview off one field.
+        "image_url": None,
+    }
 
     upload_response = client.post(
         f"/api/collect/sessions/{session_id}/upload",
@@ -256,3 +263,78 @@ def test_predict_endpoint_still_works_with_shared_upload_validator(client):
     """Regression check: switching /api/predict to the shared uploads.py validator must not break it."""
     response = client.post("/api/predict", files={"file": ("x.txt", b"not an image", "text/plain")})
     assert response.status_code == 415
+
+
+# ---------------------------------------------------------------------------
+# Serving a paired capture back to the desktop page
+# ---------------------------------------------------------------------------
+
+
+def _jpeg_bytes(size=(64, 64)) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, (120, 130, 140)).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+def _create_session(client, monkeypatch, label="live"):
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://example.test")
+    response = client.post("/api/collect/sessions", json={"label": label})
+    assert response.status_code == 200, response.text
+    return response.json()["session_id"]
+
+
+def test_session_image_404_before_any_upload(client, monkeypatch):
+    """Nothing captured yet is a normal state, not an error to page someone about."""
+    session_id = _create_session(client, monkeypatch)
+    response = client.get(f"/api/collect/sessions/{session_id}/image")
+    assert response.status_code == 404
+
+
+def test_session_image_served_after_upload(client, monkeypatch):
+    """The desktop must be able to show what arrived, not just its filename."""
+    session_id = _create_session(client, monkeypatch)
+
+    upload = client.post(
+        f"/api/collect/sessions/{session_id}/upload",
+        files={"file": ("shot.jpg", _jpeg_bytes(), "image/jpeg")},
+    )
+    assert upload.status_code == 200, upload.text
+
+    response = client.get(f"/api/collect/sessions/{session_id}/image")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/")
+    assert len(response.content) > 0
+
+
+def test_status_exposes_image_url_only_once_captured(client, monkeypatch):
+    session_id = _create_session(client, monkeypatch)
+
+    before = client.get(f"/api/collect/sessions/{session_id}/status").json()
+    assert before["status"] == "pending"
+    assert before["image_url"] is None
+
+    client.post(
+        f"/api/collect/sessions/{session_id}/upload",
+        files={"file": ("shot.jpg", _jpeg_bytes(), "image/jpeg")},
+    )
+
+    after = client.get(f"/api/collect/sessions/{session_id}/status").json()
+    assert after["status"] == "captured"
+    assert after["image_url"] == f"/api/collect/sessions/{session_id}/image"
+    assert client.get(after["image_url"]).status_code == 200
+
+
+def test_session_image_rejects_unknown_session(client):
+    assert client.get("/api/collect/sessions/not-a-real-session/image").status_code == 404
+
+
+def test_session_image_filename_comes_from_the_server_not_the_request(client, monkeypatch):
+    """Path traversal guard.
+
+    The served path is built from the session's own recorded filename and the
+    label's staging directory - never from anything a caller supplies - so a
+    crafted session id cannot walk out of the staging tree.
+    """
+    for crafted in ("../../etc/passwd", "..%2f..%2fsecret", "a/../../b"):
+        response = client.get(f"/api/collect/sessions/{crafted}/image")
+        assert response.status_code in (404, 400), f"{crafted} -> {response.status_code}"

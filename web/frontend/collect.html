@@ -178,9 +178,11 @@
             </div>
             <video id="local-video" autoplay playsinline muted></video>
             <canvas id="local-overlay"></canvas>
+            <canvas id="local-hand-overlay"></canvas>
             <canvas id="local-canvas" class="hidden"></canvas>
           </div>
           <p id="local-instruction" class="webcam-instruction hidden">Place your finger inside the guide</p>
+          <p id="hand-tracking-status" class="hand-tracking-status hidden"></p>
           <div id="local-checklist" class="checklist hidden">
             <span id="local-check-brightness" class="check-item">Lighting</span>
             <span id="local-check-blur" class="check-item">Focus</span>
@@ -220,6 +222,10 @@
           <img id="qr-image" alt="QR code — scan with your phone's camera" />
           <p class="hint">Scan with your phone's camera to open the capture page there.</p>
           <p id="session-status" class="session-status">Waiting for your phone…</p>
+          <figure id="phone-preview" class="phone-preview hidden">
+            <img id="phone-preview-image" alt="The image just captured on your phone" />
+            <figcaption id="phone-preview-caption"></figcaption>
+          </figure>
         </div>
         <div id="phone-unavailable" class="notice hidden"></div>
         <p class="phone-fallback-line">
@@ -285,7 +291,9 @@
   <script src="/image-prep.js"></script>
   <script src="/partials.js"></script>
   <script src="/auth.js"></script>
+  <script src="/camera.js"></script>
   <script src="/capture-guide.js"></script>
+  <script src="/hand-guide.js"></script>
   <script src="/collect.js"></script>
 </body>
 </html>

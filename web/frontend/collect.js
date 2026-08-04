@@ -17,6 +17,8 @@ const els = {
   localVideo: document.getElementById("local-video"),
   localPlaceholder: document.getElementById("local-placeholder"),
   localOverlay: document.getElementById("local-overlay"),
+  localHandOverlay: document.getElementById("local-hand-overlay"),
+  handTrackingStatus: document.getElementById("hand-tracking-status"),
   localCanvas: document.getElementById("local-canvas"),
   localInstruction: document.getElementById("local-instruction"),
   localChecklist: document.getElementById("local-checklist"),
@@ -36,6 +38,9 @@ const els = {
   qrImage: document.getElementById("qr-image"),
   sessionStatus: document.getElementById("session-status"),
   phoneUnavailable: document.getElementById("phone-unavailable"),
+  phonePreview: document.getElementById("phone-preview"),
+  phonePreviewImage: document.getElementById("phone-preview-image"),
+  phonePreviewCaption: document.getElementById("phone-preview-caption"),
   phoneCount: document.getElementById("phone-count"),
 
   loadingIndicator: document.getElementById("loading-indicator"),
@@ -200,10 +205,6 @@ async function detectCameraAndChooseDefaultWorkflow() {
 
 // ---------- Local (this device's) capture ----------
 
-function localCameraIsSupported() {
-  return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-}
-
 const captureGuide = new CaptureGuide(
   {
     video: els.localVideo,
@@ -222,6 +223,11 @@ const captureGuide = new CaptureGuide(
 
 function resizeLocalOverlay() {
   captureGuide.resizeOverlay();
+  // The hand layer must match the guide layer exactly, or the landmarks
+  // will be drawn at a different scale from the capture guide.
+  const source = els.localOverlay;
+  els.localHandOverlay.width = source.width;
+  els.localHandOverlay.height = source.height;
 }
 
 /**
@@ -259,36 +265,10 @@ function flashCaptureSuccess() {
  * differs sharply per case - "allow the permission" is useless advice when
  * the real problem is another app holding the camera.
  */
-function describeCameraError(err) {
-  const name = err && err.name;
-  if (name === "NotAllowedError" || name === "SecurityError") {
-    return {
-      title: "Camera permission was blocked.",
-      detail:
-        "Click the camera icon in your browser's address bar, allow access for this site, then try again.",
-    };
-  }
-  if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return {
-      title: "No camera was found on this device.",
-      detail: "Connect a webcam and try again, or continue on a device that has one.",
-    };
-  }
-  if (name === "NotReadableError" || name === "AbortError") {
-    return {
-      title: "The camera is already in use.",
-      detail:
-        "Another app (Zoom, Teams, Meet, or another browser tab) is holding the camera. Close it and try again.",
-    };
-  }
-  return {
-    title: "Could not start the camera.",
-    detail: (err && err.message) || "An unexpected error occurred. Try again.",
-  };
-}
-
-function showCameraError(err) {
-  const described = describeCameraError(err);
+/**
+ * @param {{title: string, detail: string}} described - already-diagnosed reason
+ */
+function showCameraError(described) {
   setCameraStatus("error", "Camera unavailable");
   els.cameraErrorTitle.textContent = described.title;
   els.cameraErrorDetail.textContent = described.detail;
@@ -303,45 +283,41 @@ function hideCameraError() {
 }
 
 /**
- * List cameras and populate the picker.
+ * Populate the camera picker.
  *
- * Device labels are empty until permission has been granted at least once,
- * so this runs again after the stream starts - that second pass is what
- * turns "Camera 1" into the real hardware name. A picker for a single
- * camera is noise, so it stays hidden unless there are genuinely several.
+ * Shown whenever more than one video input exists. This matters more on
+ * desktop than it looks: a Windows laptop often exposes both the colour
+ * webcam and a Windows Hello infrared sensor, and the IR one produces a
+ * near-black frame. If the browser's default lands on the wrong one, the
+ * picker is the escape hatch.
  */
 async function refreshCameraList() {
-  if (!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices)) return;
-  try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const cameras = devices.filter((d) => d.kind === "videoinput");
+  const cameras = await CameraKit.listCameras();
 
-    if (cameras.length < 2) {
-      els.cameraPickerRow.classList.add("hidden");
-      return;
-    }
-
-    const previous = els.cameraSelect.value;
-    els.cameraSelect.innerHTML = "";
-    cameras.forEach((cam, index) => {
-      const option = document.createElement("option");
-      option.value = cam.deviceId;
-      option.textContent = cam.label || "Camera " + (index + 1);
-      els.cameraSelect.appendChild(option);
-    });
-    if (previous) els.cameraSelect.value = previous;
-    els.cameraPickerRow.classList.remove("hidden");
-  } catch (_err) {
+  if (cameras.length < 2) {
     els.cameraPickerRow.classList.add("hidden");
+    return;
   }
+
+  const previous = els.cameraSelect.value;
+  els.cameraSelect.innerHTML = "";
+  cameras.forEach((cam, index) => {
+    const option = document.createElement("option");
+    option.value = cam.deviceId;
+    option.textContent = cam.label || "Camera " + (index + 1);
+    els.cameraSelect.appendChild(option);
+  });
+  if (previous && cameras.some((c) => c.deviceId === previous)) {
+    els.cameraSelect.value = previous;
+  }
+  els.cameraPickerRow.classList.remove("hidden");
 }
 
 function stopLocalStream() {
-  if (localStream) {
-    localStream.getTracks().forEach((track) => track.stop());
-    localStream = null;
-  }
+  CameraKit.stopStream(localStream, els.localVideo);
+  localStream = null;
   captureGuide.stop();
+  if (window.HandGuide) HandGuide.stop();
 }
 
 /**
@@ -352,8 +328,11 @@ function stopLocalStream() {
  * rather than a setup wizard.
  */
 async function startLocalCamera(deviceId) {
-  if (!localCameraIsSupported()) {
-    showCameraError({ name: "NotFoundError" });
+  // Diagnose before touching getUserMedia, so an insecure origin or an
+  // unsupported browser is reported as itself rather than as "no camera".
+  const blocked = CameraKit.diagnoseCameraSupport();
+  if (blocked) {
+    showCameraError(blocked);
     return false;
   }
 
@@ -362,41 +341,31 @@ async function startLocalCamera(deviceId) {
   els.localStartBtn.textContent = "Starting camera...";
   setCameraStatus("starting", "Requesting camera access...");
 
-  const constraints = {
-    video: deviceId
-      ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-      : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: "environment" } },
-  };
+  stopLocalStream();
 
-  try {
-    stopLocalStream();
-    localStream = await navigator.mediaDevices.getUserMedia(constraints);
-  } catch (err) {
-    // An exact deviceId can fail if that camera was unplugged mid-session;
-    // fall back to any available camera rather than dead-ending the user.
-    if (deviceId) {
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: true });
-      } catch (fallbackErr) {
-        showCameraError(fallbackErr);
-        return false;
-      }
-    } else {
-      showCameraError(err);
-      return false;
-    }
+  const result = await CameraKit.openCamera(deviceId);
+  if (!result.ok) {
+    showCameraError(result.reason);
+    return false;
   }
+  localStream = result.stream;
 
   els.localVideo.srcObject = localStream;
   try {
     await els.localVideo.play();
   } catch (_err) {
-    // Some browsers autoplay muted video without the promise settling; ignore.
+    // Some browsers resolve autoplay of a muted stream without settling the
+    // promise. The stream is attached either way; readiness is checked below.
   }
+
+  // play() resolving does not mean the frame has dimensions yet. Everything
+  // that measures pixels - the quality analyser, the overlay, hand tracking
+  // - reads zero until this settles, which looks like a frozen preview.
+  const ready = await CameraKit.waitForVideoReady(els.localVideo);
 
   els.localPlaceholder.classList.add("hidden");
   els.cameraOnboarding.classList.add("hidden");
-  setCameraStatus("live", "Camera active");
+  setCameraStatus("live", result.usedFallback ? "Camera active (default device)" : "Camera active");
   resizeLocalOverlay();
   els.localStartBtn.classList.add("hidden");
   els.localStartBtn.disabled = false;
@@ -407,9 +376,67 @@ async function startLocalCamera(deviceId) {
   els.localProgress.classList.remove("hidden");
   updateCountDisplays();
 
+  if (result.usedFallback) {
+    showToast("That camera was unavailable - using the default instead");
+  }
+  if (!ready) {
+    // Honest rather than silent: the stream is live but never produced a
+    // sized frame, which usually means a virtual/IR device.
+    els.localInstruction.textContent =
+      "Camera opened but is not producing video. Try another camera from the dropdown.";
+  }
+
+  // Re-enumerate now that permission is granted: this is the pass that
+  // turns "Camera 1" into the real device name.
   await refreshCameraList();
+
   captureGuide.start();
+  startHandTracking();
   return true;
+}
+
+/**
+ * Bring up fingertip tracking, and say plainly when it is not available.
+ *
+ * Capture never waits on this: the quality checks and auto-capture run
+ * regardless, so a machine that cannot load the model is slower to aim but
+ * not blocked.
+ */
+async function startHandTracking() {
+  if (!window.HandGuide) return;
+
+  els.handTrackingStatus.classList.remove("hidden");
+  els.handTrackingStatus.textContent = "Loading fingertip tracking\u2026";
+  els.handTrackingStatus.className = "hand-tracking-status hand-tracking-status--loading";
+
+  const ok = await HandGuide.start(els.localVideo, els.localHandOverlay, onHandGuidance);
+
+  if (!ok) {
+    // Named honestly rather than left as a dead loading message.
+    els.handTrackingStatus.className = "hand-tracking-status hand-tracking-status--off";
+    els.handTrackingStatus.textContent =
+      "Fingertip tracking unavailable \u2014 " +
+      (HandGuide.reason || "unknown reason") +
+      " Quality checks are still running.";
+    return;
+  }
+
+  els.handTrackingStatus.className = "hand-tracking-status hand-tracking-status--on";
+  els.handTrackingStatus.textContent = "Fingertip tracking active";
+}
+
+/**
+ * Hand guidance takes priority over the image-statistics guidance.
+ *
+ * Both are measured, but landmark position is the more specific and more
+ * actionable of the two: "move your finger up" beats "low variance in the
+ * guide region". Once the fingertip is correctly placed, the quality
+ * message (focus, lighting) is the useful one again, so control passes
+ * back.
+ */
+function onHandGuidance(guidance) {
+  if (!guidance) return;
+  captureGuide.setExternalGuidance(guidance.key === "ok" ? null : guidance.text);
 }
 
 els.localStartBtn.addEventListener("click", () => startLocalCamera(els.cameraSelect.value || null));
@@ -431,6 +458,9 @@ els.localStopBtn.addEventListener("click", () => {
   els.localStartBtn.classList.remove("hidden");
   els.localStartBtn.textContent = "Capture Images";
   els.cameraOnboarding.classList.remove("hidden");
+  els.handTrackingStatus.classList.add("hidden");
+  const handCtx = els.localHandOverlay.getContext("2d");
+  handCtx.clearRect(0, 0, els.localHandOverlay.width, els.localHandOverlay.height);
   setCameraStatus("idle", "Camera off");
 });
 
@@ -501,8 +531,40 @@ function resetPhoneHandoff() {
   els.qrArea.classList.add("hidden");
   els.phoneIntro.classList.remove("hidden");
   els.phoneUnavailable.classList.add("hidden");
+  els.phonePreview.classList.add("hidden");
   els.sessionStatus.textContent = "Waiting for your phone…";
   els.sessionStatus.classList.remove("session-status--captured");
+}
+
+/**
+ * Say why pairing cannot run, and what would make it work.
+ *
+ * The constraint is not arbitrary and users deserve the actual rule: a
+ * phone browser will not open its camera unless the page is on a secure
+ * origin. Localhost is exempt, which is why desktop capture works in local
+ * development - but the phone reaches this server over the network, where
+ * that exemption does not apply. So a plain http:// LAN address cannot
+ * work no matter how the pairing is implemented, and pretending otherwise
+ * would produce a QR code that leads to a dead camera.
+ */
+function showPairingUnavailable(detail) {
+  els.phoneUnavailable.innerHTML = "";
+
+  const title = document.createElement("strong");
+  title.textContent = "Phone pairing is not available on this deployment.";
+
+  const why = document.createElement("p");
+  why.textContent = detail;
+
+  const rule = document.createElement("p");
+  rule.className = "hint";
+  rule.textContent =
+    "Phone cameras only work on pages served over HTTPS. A plain http:// address on your " +
+    "local network cannot open the camera, so pairing needs this server published over " +
+    "HTTPS (set PUBLIC_BASE_URL, or deploy it). Desktop capture on this page is unaffected.";
+
+  els.phoneUnavailable.append(title, why, rule);
+  els.phoneUnavailable.classList.remove("hidden");
 }
 
 async function startPhoneSession() {
@@ -516,8 +578,7 @@ async function startPhoneSession() {
     });
     if (!response.ok) {
       const detail = await parseErrorDetail(response);
-      els.phoneUnavailable.textContent = detail;
-      els.phoneUnavailable.classList.remove("hidden");
+      showPairingUnavailable(detail);
       return;
     }
     const body = await response.json();
@@ -566,8 +627,18 @@ async function pollSessionStatus() {
       stopStatusPolling();
       capturedCount += 1;
       updateCountDisplays();
-      els.sessionStatus.textContent = `Received ${body.filename} from your phone!`;
+      els.sessionStatus.textContent = `Received ${body.filename} from your phone.`;
       els.sessionStatus.classList.add("session-status--captured");
+
+      // Show what actually arrived. A filename only tells you something was
+      // received; the preview tells you whether it was the right thing, which
+      // matters when the capture happened on a device you were not looking at.
+      if (body.image_url) {
+        els.phonePreviewImage.src = body.image_url + "?t=" + Date.now();
+        els.phonePreviewCaption.textContent = `${body.filename} — saved to the staging folder`;
+        els.phonePreview.classList.remove("hidden");
+      }
+
       showToast(`Saved ${body.filename} from phone`);
       refreshProgress();
       // Ready for the next shot - a fresh session keeps the same QR-scan-once flow going.

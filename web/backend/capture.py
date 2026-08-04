@@ -17,6 +17,7 @@ from typing import Optional
 
 import qrcode
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from capture_utils import DEFAULT_STAGING_ROOT, count_captures, save_captured_image
@@ -65,6 +66,7 @@ class SessionStatusResponse(BaseModel):
     status: str
     label: str
     filename: Optional[str] = None
+    image_url: Optional[str] = None
 
 
 class ProgressResponse(BaseModel):
@@ -193,7 +195,43 @@ def session_status(session_id: str) -> SessionStatusResponse:
     except SessionError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    return SessionStatusResponse(status=session.status, label=session.label, filename=session.saved_filename)
+    image_url = (
+        f"/api/collect/sessions/{session_id}/image" if session.saved_filename else None
+    )
+    return SessionStatusResponse(
+        status=session.status,
+        label=session.label,
+        filename=session.saved_filename,
+        image_url=image_url,
+    )
+
+
+@router.get("/sessions/{session_id}/image")
+def session_image(session_id: str) -> FileResponse:
+    """Serve the image a phone uploaded for this session.
+
+    Exists so the desktop page can show what was actually captured instead of
+    only a filename - a preview the user can judge is the difference between
+    "something was received" and "the right thing was received".
+
+    Resolution goes through the session record and then the label's own
+    staging directory, so a caller cannot use this to read an arbitrary path:
+    the filename comes from save_captured_image(), never from the request.
+    """
+    try:
+        session = _session_store.get(session_id)
+    except SessionError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    if not session.saved_filename:
+        raise HTTPException(status_code=404, detail="No image has been captured for this session yet.")
+
+    _prefix, output_dir = _validate_label(session.label)
+    path = output_dir / session.saved_filename
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="The captured file is no longer available.")
+
+    return FileResponse(path)
 
 
 @router.post("/sessions/{session_id}/upload", response_model=LocalCaptureResponse)

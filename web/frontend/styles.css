@@ -2246,8 +2246,9 @@ kbd {
 
 .signature:hover,
 .signature:focus-visible {
-  transform: scale(1.04);
-  filter: drop-shadow(0 0 10px var(--accent-soft-strong));
+  /* A slight lift in opacity only. The previous scale + coloured glow drew
+     more attention than a maker's mark should. */
+  opacity: 0.7;
 }
 
 .signature-mark {
@@ -2258,67 +2259,63 @@ kbd {
 
 /* Signature: real pen strokes, drawn.
 
-   Each path is revealed with stroke-dashoffset so the ink appears along the
-   direction the pen travels, which is what separates this from a wipe or a
-   typewriter reveal. Strokes are staggered with overlapping delays because a
-   hand does not pause between them, and each uses an ease curve that starts
-   fast and settles - pen speed drops as a stroke finishes, it does not stop
-   abruptly. */
+   Ink colour follows the text colour, so the signature is near-black on the
+   light theme and near-white on the dark one - the same treatment a printed
+   signature gets, rather than a coloured accent that reads as UI.
+
+   Deliberately restrained: no glow, no bloom, no scaling. It draws once,
+   rests for most of the cycle, then quietly redraws. The pause is the point
+   - a mark on a product should be noticed once, not perform continuously. */
 
 .sig-stroke {
-  stroke: var(--accent);
-  stroke-width: 2.6;
-  /* Set generously; each stroke's own length is smaller, and dashoffset
-     animating to 0 reveals it regardless of exact path length. */
+  stroke: var(--text);
+  stroke-width: 2.2;
+  /* Comfortably longer than the longest path (679px), so dashoffset -> 0
+     fully reveals every stroke. */
   stroke-dasharray: 900;
   stroke-dashoffset: 900;
-  animation: sig-draw 9s var(--ease-signature, cubic-bezier(0.33, 0.9, 0.35, 1)) infinite;
+  opacity: 0.92;
+  animation: sig-draw 16s cubic-bezier(0.32, 0.72, 0.35, 1) infinite;
 }
 
 .sig-stroke--1 { animation-delay: 0s; }
-.sig-stroke--2 { animation-delay: 0.55s; }
-.sig-stroke--3 { animation-delay: 1.5s; }
+.sig-stroke--2 { animation-delay: 0.5s; }
+.sig-stroke--3 { animation-delay: 1.3s; }
 
-/* The flourish is faster and thinner - an underline is a flick, not a
+/* The flourish is thinner and quicker - an underline is a flick, not a
    considered stroke. */
 .sig-flourish {
-  stroke-width: 1.6;
-  opacity: 0.75;
-  animation-delay: 2.5s;
+  stroke-width: 1.4;
+  opacity: 0.55;
+  animation-delay: 2.1s;
 }
 
-/*
- * The pen nib rides the longest stroke via offset-path, so it is genuinely
- * following the drawn geometry rather than being keyframed along a guess.
- */
+/* The nib rides the real geometry of stroke 2 via offset-path, so the dot
+   follows the drawn path rather than a keyframed approximation. */
 .sig-nib {
-  fill: var(--accent);
+  fill: var(--text);
   opacity: 0;
-  offset-path: path("M78 24 C96 16 120 14 142 18 M112 16 C107 36 105 56 111 70 C115 78 124 76 129 66 M133 70 C130 50 132 28 137 14 C139 30 136 52 138 66 C142 55 148 48 154 48 C160 48 162 54 161 62 C160 68 162 71 166 70 C171 62 174 54 178 51 C182 48 185 51 184 58 C186 52 190 47 195 47 C200 47 201 54 200 62 C199 68 202 71 206 69 C209 60 213 51 218 48 C223 45 226 49 226 57 C229 49 233 45 238 46 C243 47 244 53 243 61 C247 52 252 47 257 47 C262 47 263 54 262 62 C261 68 264 71 268 69 M274 68 C271 48 273 26 278 13 C280 30 277 52 279 66 C283 55 288 48 294 48 C299 48 300 55 299 63 C298 69 301 72 305 70");
-  animation: sig-nib 9s cubic-bezier(0.33, 0.9, 0.35, 1) infinite;
-  animation-delay: 0.55s;
-}
-
-/* Ink settling: a hairline weight and opacity drop just after the last
-   stroke lands, the way wet ink darkens and tightens as it dries. */
-.sig-ink {
-  animation: sig-settle 9s ease-out infinite;
+  offset-path: path("M78 24 C96 16 120 14 142 18 M105 22 C101 40 99 56 104 69 C108 78 118 76 124 67 C130 57 133 43 131 31 C137 45 139 60 146 69 C152 76 160 71 163 62 C166 53 166 44 165 38 C170 50 172 62 179 69 C186 75 194 70 197 60 C200 50 200 42 199 37 C204 48 207 60 214 68 C220 74 229 70 233 60 C237 50 238 42 237 36 C243 48 246 60 254 67 C261 72 269 67 272 58");
+  animation: sig-nib 16s cubic-bezier(0.32, 0.72, 0.35, 1) infinite;
+  animation-delay: 0.5s;
 }
 
 @keyframes sig-draw {
   0% {
     stroke-dashoffset: 900;
+    opacity: 0.92;
   }
-  /* Drawing occupies the first third; the rest of the cycle is the pause
-     where the finished signature simply sits there being read. */
-  30% {
+  /* Drawing takes ~2.5s of the 16s cycle. The remainder is the rest. */
+  16% {
     stroke-dashoffset: 0;
+    opacity: 0.92;
   }
-  88% {
+  92% {
     stroke-dashoffset: 0;
-    opacity: 1;
+    opacity: 0.92;
   }
-  100% {
+  /* A soft fade out rather than a cut, then it draws again. */
+  99%, 100% {
     stroke-dashoffset: 0;
     opacity: 0;
   }
@@ -2329,46 +2326,28 @@ kbd {
     offset-distance: 0%;
     opacity: 0;
   }
-  4% {
-    opacity: 1;
+  2% {
+    opacity: 0.75;
   }
-  26% {
+  14% {
     offset-distance: 100%;
-    opacity: 1;
+    opacity: 0.75;
   }
-  32% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-  100% {
+  17%, 100% {
     offset-distance: 100%;
     opacity: 0;
   }
 }
 
-@keyframes sig-settle {
-  0%, 30% {
-    filter: none;
-  }
-  38% {
-    /* Momentary bloom as the last stroke lands, then it settles back. */
-    filter: drop-shadow(0 0 6px var(--accent-soft-strong));
-  }
-  48%, 100% {
-    filter: none;
-  }
-}
-
-/* Reduced motion: show the finished signature, never draw it. */
+/* Reduced motion: present the finished signature, never draw it. */
 @media (prefers-reduced-motion: reduce) {
   .sig-stroke,
-  .sig-nib,
-  .sig-ink {
+  .sig-nib {
     animation: none !important;
   }
   .sig-stroke {
     stroke-dashoffset: 0;
-    opacity: 1;
+    opacity: 0.92;
   }
   .sig-nib {
     opacity: 0;
@@ -3977,4 +3956,54 @@ main:focus {
 
 .result-details--tech dt {
   font-size: var(--text-xs);
+}
+
+/* Hand-tracking overlay + status */
+
+#local-hand-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Above the quality guide so landmarks stay visible, but never
+     interactive - the video underneath owns pointer events. */
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hand-tracking-status {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  text-align: center;
+  color: var(--text-faint);
+}
+
+.hand-tracking-status--on {
+  color: var(--live-ink);
+}
+
+.hand-tracking-status--off {
+  color: var(--warn-ink);
+}
+
+/* Desktop preview of an image captured on a paired phone */
+
+.phone-preview {
+  margin: var(--space-4) 0 0;
+  text-align: center;
+}
+
+.phone-preview img {
+  max-width: 220px;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+.phone-preview figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
 }

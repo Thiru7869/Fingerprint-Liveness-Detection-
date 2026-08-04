@@ -184,7 +184,7 @@ function renderFooter() {
         <span>Built with ❤ for the YellowSense Technical Assessment</span>
       </div>
       <div class="signature-block">
-        <span class="signature-label">Signature</span>
+        <span class="signature-label">Crafted by</span>
         <a
           class="signature"
           href="${PORTFOLIO_URL}"
