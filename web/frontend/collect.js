@@ -31,6 +31,8 @@ const els = {
   localCount: document.getElementById("local-count"),
 
   qrArea: document.getElementById("qr-area"),
+  phoneIntro: document.getElementById("phone-intro"),
+  generateQrBtn: document.getElementById("generate-qr-btn"),
   qrImage: document.getElementById("qr-image"),
   sessionStatus: document.getElementById("session-status"),
   phoneUnavailable: document.getElementById("phone-unavailable"),
@@ -133,11 +135,10 @@ els.labelInputs.forEach((input) => {
     els.labelInputs.forEach((otherInput) => {
       otherInput.closest(".label-option").classList.toggle("selected", otherInput.value === selectedLabel);
     });
-    // A new label means any in-flight phone session was for the old label - drop it.
+    // A new label means any in-flight phone session was for the old label -
+    // drop it and make the user re-generate, rather than quietly minting a
+    // fresh session they did not ask for.
     resetPhoneHandoff();
-    if (isPhoneWorkflowActive()) {
-      startPhoneSession();
-    }
   });
 });
 
@@ -162,9 +163,11 @@ function switchWorkflow(target, options = {}) {
 
   if (deviceActive) {
     stopStatusPolling();
-  } else if (!currentSessionId) {
-    startPhoneSession();
   }
+  // Deliberately does NOT start a session. Showing the phone panel is not
+  // consent to create a pairing session or render a QR code - the user has
+  // to ask, via the Generate QR button. This also stops the no-camera
+  // fallback path from silently creating server-side sessions nobody wanted.
 }
 
 els.workflowTabDevice.addEventListener("click", () => switchWorkflow("device"));
@@ -185,6 +188,9 @@ async function deviceHasCamera() {
 }
 
 async function detectCameraAndChooseDefaultWorkflow() {
+  // The device camera is the default and stays the default. This only moves
+  // the user when the device genuinely cannot capture - and even then it
+  // shows the phone panel's explanation and button, not a QR code.
   const hasCamera = await deviceHasCamera();
   if (!hasCamera) {
     els.autoSwitchNote.classList.remove("hidden");
@@ -428,6 +434,7 @@ els.localStopBtn.addEventListener("click", () => {
   setCameraStatus("idle", "Camera off");
 });
 
+els.generateQrBtn.addEventListener("click", () => startPhoneSession());
 els.switchToPhoneLink.addEventListener("click", () => switchWorkflow("phone"));
 els.cameraFallbackPhoneBtn.addEventListener("click", () => switchWorkflow("phone"));
 els.switchToDeviceLink.addEventListener("click", () => switchWorkflow("device"));
@@ -492,6 +499,7 @@ function resetPhoneHandoff() {
   stopStatusPolling();
   currentSessionId = null;
   els.qrArea.classList.add("hidden");
+  els.phoneIntro.classList.remove("hidden");
   els.phoneUnavailable.classList.add("hidden");
   els.sessionStatus.textContent = "Waiting for your phone…";
   els.sessionStatus.classList.remove("session-status--captured");
@@ -516,6 +524,7 @@ async function startPhoneSession() {
     currentSessionId = body.session_id;
     els.qrImage.src = body.qr_data_uri;
     els.qrArea.classList.remove("hidden");
+    els.phoneIntro.classList.add("hidden");
     startStatusPolling();
   } catch (err) {
     showError(err.message);

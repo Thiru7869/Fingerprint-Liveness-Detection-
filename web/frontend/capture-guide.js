@@ -27,6 +27,21 @@ const SHARPNESS_MIN = 4; // mean adjacent-pixel gradient; higher = more in-focus
 const STABILITY_MAX_DIFF = 6; // mean abs pixel diff vs previous tick; lower = steadier
 const CONTENT_VARIANCE_MIN = 15; // pixel variance inside the guide; low = likely empty background
 
+// Countdown shown once the frame has been good long enough that firing is
+// imminent. Gives the user a beat to stop moving rather than the capture
+// happening without warning.
+const COUNTDOWN_FROM = 3;
+
+// Rendering is decoupled from analysis: analysis runs every 200ms (enough
+// for the quality checks, cheap on CPU) while the overlay animates on
+// requestAnimationFrame so the scan line is smooth rather than 5fps.
+const SCAN_PERIOD_MS = 2600;
+
+const prefersReducedMotion =
+  typeof window !== "undefined" &&
+  window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function toGrayscale(imageData) {
   const { data } = imageData;
   const gray = new Float32Array(data.length / 4);
@@ -115,8 +130,11 @@ class CaptureGuide {
     this._analysisCtx = this._analysisCanvas.getContext("2d", { willReadFrequently: true });
 
     this._timer = null;
+    this._rafId = null;
     this._previousGrayFrame = null;
     this._consecutiveGoodTicks = 0;
+    this._lastMetrics = null;
+    this._progress = 0;
   }
 
   /** Call after the video's dimensions are known (e.g. on 'loadedmetadata' or window resize). */
@@ -130,8 +148,10 @@ class CaptureGuide {
   start() {
     this._consecutiveGoodTicks = 0;
     this._previousGrayFrame = null;
+    this._progress = 0;
     this.stop();
     this._timer = setInterval(() => this._tick(), ANALYSIS_INTERVAL_MS);
+    this._startRenderLoop();
   }
 
   stop() {
@@ -139,6 +159,25 @@ class CaptureGuide {
       clearInterval(this._timer);
       this._timer = null;
     }
+    if (this._rafId) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+  }
+
+  /**
+   * Redraw on every frame, independent of the 200ms analysis tick.
+   *
+   * Driving the overlay from the analysis timer would animate the scan line
+   * at 5fps. Analysis stays at 200ms because running the quality checks per
+   * frame is wasted CPU for no extra information.
+   */
+  _startRenderLoop() {
+    const render = () => {
+      this._drawOverlay(this._progress);
+      this._rafId = requestAnimationFrame(render);
+    };
+    this._rafId = requestAnimationFrame(render);
   }
 
   _analyzeFrame() {
@@ -178,21 +217,203 @@ class CaptureGuide {
     if (checklist.centered) checklist.centered.classList.toggle("check-ok", checks.centered);
   }
 
+  /**
+   * One instruction at a time, always derived from a measured value.
+   *
+   * Every branch below is triggered by a number this class actually
+   * computed from the frame - brightness, sharpness, inter-frame difference
+   * or in-guide variance. Nothing here guesses at things the code cannot
+   * see ("your finger is at the wrong angle"), because presenting a guess
+   * as a detection is exactly the kind of invented feedback this project
+   * avoids. Static tips that are not measured live in the onboarding list
+   * instead, where they read as advice rather than observation.
+   *
+   * Ordered by what blocks capture first: a dark frame makes the sharpness
+   * reading meaningless, so exposure is corrected before focus.
+   */
   _updateInstructionText(checks, metrics) {
     const instruction = this._refs.instruction;
     if (!instruction) return;
-    if (!checks.brightness) {
-      instruction.textContent =
-        metrics.brightness < BRIGHTNESS_MIN ? "Move to a brighter area" : "Reduce glare or brightness";
+
+    let message;
+    if (!checks.centered && metrics.variance < CONTENT_VARIANCE_MIN / 2) {
+      // Almost no tonal variation inside the guide - nothing is in it.
+      message = "Place your fingertip inside the guide";
+    } else if (!checks.brightness) {
+      message =
+        metrics.brightness < BRIGHTNESS_MIN
+          ? "Too dark — move to a brighter area"
+          : "Too bright — reduce glare or move out of direct light";
     } else if (!checks.blur) {
-      instruction.textContent = "Hold the camera steady and in focus";
+      message = "Out of focus — move slightly further away and hold steady";
     } else if (!checks.stability) {
-      instruction.textContent = "Hold still…";
+      message = "Hold still…";
     } else if (!checks.centered) {
-      instruction.textContent = "Place your finger inside the guide";
+      message = "Fill more of the guide with your fingertip";
     } else {
-      instruction.textContent = "Perfect — capturing…";
+      message = "Looking good — keep still";
     }
+
+    if (instruction.textContent !== message) {
+      instruction.textContent = message;
+    }
+  }
+
+  /**
+   * Dim everything outside the capture guide.
+   *
+   * Does the same job as a viewfinder mask: the eye goes to the bright
+   * region, so "put your fingertip in the oval" needs less explaining.
+   */
+  _drawVignette(ctx, canvas, rect) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.beginPath();
+    ctx.rect(0, 0, canvas.width, canvas.height);
+    roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, rect.w / 2);
+    ctx.fill("evenodd");
+    ctx.restore();
+  }
+
+  /** Rule-of-thirds alignment grid, inside the guide only. */
+  _drawGrid(ctx, rect) {
+    ctx.save();
+    roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, rect.w / 2);
+    ctx.clip();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 3; i++) {
+      const x = rect.x + (rect.w / 3) * i;
+      ctx.beginPath();
+      ctx.moveTo(x, rect.y);
+      ctx.lineTo(x, rect.y + rect.h);
+      ctx.stroke();
+      const y = rect.y + (rect.h / 3) * i;
+      ctx.beginPath();
+      ctx.moveTo(rect.x, y);
+      ctx.lineTo(rect.x + rect.w, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Corner brackets marking the capture boundary. */
+  _drawCorners(ctx, rect, color) {
+    const len = Math.min(rect.w, rect.h) * 0.18;
+    const pad = 6;
+    const x1 = rect.x - pad;
+    const y1 = rect.y - pad;
+    const x2 = rect.x + rect.w + pad;
+    const y2 = rect.y + rect.h + pad;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    const corners = [
+      [x1, y1 + len, x1, y1, x1 + len, y1],
+      [x2 - len, y1, x2, y1, x2, y1 + len],
+      [x2, y2 - len, x2, y2, x2 - len, y2],
+      [x1 + len, y2, x1, y2, x1, y2 - len],
+    ];
+    corners.forEach(([ax, ay, bx, by, cx, cy]) => {
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  /** Scan line sweeping the guide, as a sensor-style "actively reading" cue. */
+  _drawScanLine(ctx, rect, phase) {
+    if (prefersReducedMotion) return;
+    const y = rect.y + rect.h * phase;
+
+    ctx.save();
+    roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, rect.w / 2);
+    ctx.clip();
+
+    const gradient = ctx.createLinearGradient(0, y - 26, 0, y + 26);
+    gradient.addColorStop(0, "rgba(120,200,255,0)");
+    gradient.addColorStop(0.5, "rgba(120,200,255,0.5)");
+    gradient.addColorStop(1, "rgba(120,200,255,0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(rect.x, y - 26, rect.w, 52);
+
+    ctx.strokeStyle = "rgba(160,215,255,0.85)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(rect.x, y);
+    ctx.lineTo(rect.x + rect.w, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Focus and exposure meters.
+   *
+   * Both plot a measured value against the threshold that decides its check,
+   * so the bar shows how far off the frame is - not merely pass/fail.
+   */
+  _drawMeters(ctx, canvas, metrics) {
+    if (!metrics) return;
+    const barW = 68;
+    const barH = 4;
+    const x = 12;
+    let y = 14;
+
+    const meters = [
+      {
+        label: "FOCUS",
+        // Normalised against 2x the pass threshold so a comfortably sharp
+        // frame sits near full rather than pinning instantly.
+        fill: Math.max(0, Math.min(1, metrics.sharpness / (SHARPNESS_MIN * 2))),
+        ok: metrics.sharpness >= SHARPNESS_MIN,
+      },
+      {
+        label: "LIGHT",
+        fill: Math.max(0, Math.min(1, metrics.brightness / 255)),
+        ok: metrics.brightness >= BRIGHTNESS_MIN && metrics.brightness <= BRIGHTNESS_MAX,
+      },
+    ];
+
+    ctx.save();
+    ctx.font = "600 8px system-ui, sans-serif";
+    ctx.textBaseline = "middle";
+    meters.forEach((meter) => {
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.fillText(meter.label, x, y + barH / 2);
+
+      const bx = x + 32;
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.fillRect(bx, y, barW, barH);
+      ctx.fillStyle = meter.ok ? "#34d399" : "#f0a733";
+      ctx.fillRect(bx, y, barW * meter.fill, barH);
+      y += 14;
+    });
+    ctx.restore();
+  }
+
+  /** Countdown numeral once capture is imminent. */
+  _drawCountdown(ctx, canvas, rect, progress) {
+    if (progress <= 0.3 || progress >= 1) return;
+    const remaining = Math.ceil((1 - progress) * COUNTDOWN_FROM);
+    if (remaining < 1) return;
+
+    ctx.save();
+    ctx.font = "700 46px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.strokeStyle = "rgba(0,0,0,0.4)";
+    ctx.lineWidth = 4;
+    const cx = rect.x + rect.w / 2;
+    const cy = rect.y + rect.h / 2;
+    ctx.strokeText(String(remaining), cx, cy);
+    ctx.fillText(String(remaining), cx, cy);
+    ctx.restore();
   }
 
   _drawOverlay(progress) {
@@ -203,28 +424,40 @@ class CaptureGuide {
     const ctx = canvas.getContext("2d");
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle rule-of-thirds alignment grid.
-    ctx.strokeStyle = "rgba(255,255,255,0.22)";
-    ctx.lineWidth = 1;
-    for (let i = 1; i < 3; i++) {
-      const x = (canvas.width / 3) * i;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
-      const y = (canvas.height / 3) * i;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
-    }
-
-    // Centered fingertip capture guide.
     const rect = getGuideRect(canvas.width, canvas.height);
-    ctx.strokeStyle = guideColorForProgress(progress);
-    ctx.lineWidth = 3;
+    const color = guideColorForProgress(progress);
+    const phase = prefersReducedMotion
+      ? 0
+      : ((Date.now() % SCAN_PERIOD_MS) / SCAN_PERIOD_MS);
+    // Ping-pong so the line sweeps down and back rather than jumping.
+    const sweep = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
+
+    this._drawVignette(ctx, canvas, rect);
+    this._drawGrid(ctx, rect);
+    this._drawScanLine(ctx, rect, sweep);
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
     roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, rect.w / 2);
     ctx.stroke();
+
+    // Progress traced around the guide, so the fill the user is waiting on
+    // is on the thing they are already looking at.
+    if (progress > 0) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      const perimeter = 2 * (rect.w + rect.h);
+      ctx.setLineDash([perimeter * progress, perimeter]);
+      roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, rect.w / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    this._drawCorners(ctx, rect, color);
+    this._drawMeters(ctx, canvas, this._lastMetrics);
+    this._drawCountdown(ctx, canvas, rect, progress);
   }
 
   _tick() {
@@ -241,10 +474,11 @@ class CaptureGuide {
     this._consecutiveGoodTicks = allGood ? this._consecutiveGoodTicks + 1 : 0;
 
     const progress = Math.min(1, (this._consecutiveGoodTicks * ANALYSIS_INTERVAL_MS) / STABLE_DURATION_MS);
+    this._progress = progress;
+    this._lastMetrics = metrics;
     if (this._refs.progressFill) {
       this._refs.progressFill.style.width = progress * 100 + "%";
     }
-    this._drawOverlay(progress);
 
     if (progress >= 1) {
       this.stop();

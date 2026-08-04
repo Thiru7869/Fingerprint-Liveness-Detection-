@@ -207,6 +207,15 @@
       </div>
 
       <div id="workflow-panel-phone" class="workflow-panel">
+        <div id="phone-intro" class="phone-intro">
+          <p class="report-detail">
+            Phone capture is an <strong>optional fallback</strong>. It hands this capture session to
+            your phone via a QR code, and the images sync back here. Nothing is generated until you
+            ask for it.
+          </p>
+          <button id="generate-qr-btn" class="primary-button" type="button">Generate QR code</button>
+        </div>
+
         <div id="qr-area" class="qr-box hidden">
           <img id="qr-image" alt="QR code — scan with your phone's camera" />
           <p class="hint">Scan with your phone's camera to open the capture page there.</p>
